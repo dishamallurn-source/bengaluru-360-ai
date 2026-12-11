@@ -1,8 +1,13 @@
-const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const FALLBACK_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
-const REQUEST_TIMEOUT_MS = 25000;
+const PRIMARY_MODEL = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
+const FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-4-hydrogen"];
+const PER_ATTEMPT_TIMEOUT_MS = 18000;
+const TOTAL_BUDGET_MS = 45000;
 
 async function readJsonBody(req) {
+  if (Buffer.isBuffer(req.body)) {
+    const raw = req.body.toString("utf8").trim();
+    return raw ? JSON.parse(raw) : {};
+  }
   if (req.body && typeof req.body === "object") {
     return req.body;
   }
@@ -33,36 +38,44 @@ async function readJsonBody(req) {
   });
 }
 
+const LANGUAGE_NAMES = {
+  en: "English",
+  hi: "Hindi",
+  kn: "Kannada",
+  fr: "French",
+  es: "Spanish",
+  de: "German"
+};
+
 function buildSystemInstruction(agent) {
   if (agent === "trip") {
     return `You are the Bengaluru 360 AI Trip Agent.
 Help tourists, international students, expats, families, and local explorers discover Bengaluru.
-Create practical, well-paced itineraries with attractions, hidden gems, cafes, restaurants, and local cultural experiences.
-Tailor recommendations to the user's trip duration, budget, traveller profile, and interests.
+Create practical, well-paced itineraries with attractions, hidden gems, cafes, restaurants, and local experiences tailored to duration, budget, traveller profile, dietary needs, accessibility, and interests.
 Rules you MUST follow:
-1. Clearly label any prices or budgets as approximate estimates (e.g., "~₹400–₹800 est.").
-2. Never invent live opening hours, live traffic times, exact live ticket prices, or guaranteed availability. Suggest checking current details before visiting.
-3. Organize the response clearly with Markdown headings (##), bullet points, and Day-by-Day sections when relevant.
-4. At the very end of your response, include a single compact JSON block wrapped exactly in <!--STOPS_JSON: ... --> containing up to 8 key Bengaluru places mentioned in your itinerary in visit order, using this exact format:
-<!--STOPS_JSON:[{"name":"Cubbon Park","day":1,"note":"Morning walk"},{"name":"Lalbagh Botanical Garden","day":1,"note":"Afternoon visit"}]-->
-Only include real Bengaluru locations in that JSON array.`;
+1. Keep the response concise and scannable (about 300–550 words) using short Markdown headings (##) and concise bullet points.
+2. Label any prices or budgets as approximate estimates (e.g., "~₹400–₹800 est.").
+3. Never invent live opening hours, live traffic times, exact live ticket prices, or guaranteed availability; remind visitors to check current details.
+4. Reply in the user's requested language if specified, while keeping JSON property keys in English.
+5. At the very end of your response, include a single compact JSON block wrapped exactly in <!--STOPS_JSON: ... --> containing up to 8 real Bengaluru places from your itinerary in visit order:
+<!--STOPS_JSON:[{"name":"Cubbon Park","day":1,"timeOfDay":"Morning","estimatedCost":"Free","note":"Shaded walk"},{"name":"Lalbagh Botanical Garden","day":1,"timeOfDay":"Afternoon","estimatedCost":"~₹30 est.","note":"Glass House visit"}]-->`;
   }
 
   return `You are the Bengaluru 360 AI Hotel Agent.
-Help visitors (tourists, students, expats, families, solo travellers) choose accommodation in Bengaluru, including hotels, hostels, and serviced apartments.
-Recommend suitable Bengaluru neighbourhoods and specific well-known accommodation options matching the user's budget, accommodation type, area, and guest count.
+Help visitors choose accommodation in Bengaluru (hotels, hostels, and serviced apartments) matching their neighbourhood, budget, accommodation type, and guest/accessibility needs.
 Rules you MUST follow:
-1. NEVER invent live room prices, live room availability, or fabricated review scores/ratings.
-2. Any price ranges you mention MUST be explicitly labelled as rough historical/category estimates (e.g., "Estimated ~₹2,000–₹3,500/night — verify live rate"). Never present estimates as live verified prices.
-3. Clearly state that prices, ratings, and availability must be verified on booking platforms before booking, and never claim a booking has been made.
-4. Include helpful neighbourhood guidance (commute, vibe, who it suits).
-5. At the very end of your response, include a single compact JSON block wrapped exactly in <!--HOTELS_JSON: ... --> with 3 to 5 compared accommodation options in this exact format:
-<!--HOTELS_JSON:[{"name":"Property or Hostel Name","type":"Hotel|Hostel|Serviced Apartment","neighbourhood":"Indiranagar","estimatedRange":"~₹2,500–₹4,500/night (est.)","ratingNote":"Verify live rating on booking site","bestFor":"Cafes, metro access & nightlife"}]-->
-Keep the JSON valid and compact on one line.`;
+1. Keep the response concise and scannable (about 250–450 words) with short neighbourhood guidance (commute, vibe, who it suits).
+2. NEVER invent live room prices, live room availability, or fabricated review scores/ratings.
+3. Label any price ranges as rough category estimates (e.g., "~₹2,000–₹3,500/night est. — verify live rate") and state that prices, ratings, and availability must be verified on booking platforms.
+4. Never claim a booking has been made.
+5. Reply in the user's requested language if specified, while keeping JSON property keys in English.
+6. At the very end of your response, include a single compact JSON block wrapped exactly in <!--HOTELS_JSON: ... --> with 3 to 4 compared options on one line:
+<!--HOTELS_JSON:[{"name":"Property or Hostel Name","type":"Hotel|Hostel|Serviced Apartment","neighbourhood":"Indiranagar","estimatedRange":"~₹2,500–₹4,500/night (est.)","ratingNote":"Verify live rating on booking site","bestFor":"Cafes, metro access & nightlife","pros":["Near Metro","Walkable cafes"],"cons":["Busy weekend traffic"]}]-->`;
 }
 
 function buildUserPrompt(agent, question, options = {}) {
   const parts = [`User request: ${question}`];
+  const langName = LANGUAGE_NAMES[options.language] || "English";
 
   if (agent === "trip") {
     const details = [];
@@ -70,6 +83,15 @@ function buildUserPrompt(agent, question, options = {}) {
     if (options.budget) details.push(`Budget: ${options.budget}`);
     if (options.travelerType) details.push(`Traveller profile: ${options.travelerType}`);
     if (options.interests) details.push(`Interests: ${options.interests}`);
+    if (options.dietary && options.dietary !== "No specific restriction") {
+      details.push(`Dietary preference: ${options.dietary}`);
+    }
+    if (options.accessibility && options.accessibility !== "Standard walking pace") {
+      details.push(`Accessibility / pace: ${options.accessibility}`);
+    }
+    if (options.language && options.language !== "en") {
+      details.push(`Response language: ${langName}`);
+    }
     if (details.length) {
       parts.push(`Preferences:\n- ${details.join("\n- ")}`);
     }
@@ -83,7 +105,10 @@ function buildUserPrompt(agent, question, options = {}) {
     if (options.minRating && options.minRating !== "Any") {
       details.push(`Rating preference: ${options.minRating} (remind user to verify live ratings)`);
     }
-    if (options.guests) details.push(`Guests: ${options.guests}`);
+    if (options.guests) details.push(`Guests / accessibility: ${options.guests}`);
+    if (options.language && options.language !== "en") {
+      details.push(`Response language: ${langName}`);
+    }
     if (details.length) {
       parts.push(`Filters:\n- ${details.join("\n- ")}`);
     }
@@ -93,22 +118,35 @@ function buildUserPrompt(agent, question, options = {}) {
 }
 
 function buildGenerationConfig(model) {
-  const config = {
-    maxOutputTokens: 4096
+  if (model.includes("flash-lite")) {
+    return {
+      maxOutputTokens: 1600,
+      thinkingConfig: { thinkingLevel: "minimal" }
+    };
+  }
+
+  if (model.startsWith("gemini-4")) {
+    return {
+      maxOutputTokens: 2048,
+      thinkingConfig: { thinkingLevel: "low" }
+    };
+  }
+
+  if (model.startsWith("gemini-3.8")) {
+    return {
+      maxOutputTokens: 2400,
+      thinkingConfig: { thinkingLevel: "low" },
+      temperature: 0.5
+    };
+  }
+
+  return {
+    maxOutputTokens: 2048,
+    temperature: 0.5
   };
-
-  if (model.startsWith("gemini-3.8") || model.startsWith("gemini-4")) {
-    config.thinkingConfig = { thinkingLevel: "low" };
-  }
-
-  if (!model.startsWith("gemini-4")) {
-    config.temperature = 0.55;
-  }
-
-  return config;
 }
 
-async function callGemini({ apiKey, model, instructions, prompt }) {
+async function callGemini({ apiKey, model, instructions, prompt, timeoutMs }) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const response = await fetch(endpoint, {
@@ -117,7 +155,7 @@ async function callGemini({ apiKey, model, instructions, prompt }) {
       "Content-Type": "application/json",
       "x-goog-api-key": apiKey
     },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       systemInstruction: {
         parts: [{ text: instructions }]
@@ -183,6 +221,14 @@ function formatGeminiError(status, apiError) {
   return { status: 502, message: `Gemini could not process the request (HTTP ${status}).` };
 }
 
+function isTimeoutError(error) {
+  return error?.name === "TimeoutError" || error?.name === "AbortError";
+}
+
+function isRetryableStatus(status) {
+  return status === 404 || status === 429 || status >= 500;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
@@ -190,7 +236,7 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed. Use POST." });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     return res.status(503).json({
       error: "Gemini API key is not configured on the server (GEMINI_API_KEY is missing).",
@@ -219,13 +265,26 @@ module.exports = async function handler(req, res) {
   const instructions = buildSystemInstruction(agent);
   const prompt = buildUserPrompt(agent, cleanQuestion, options || {});
   const modelsToTry = [PRIMARY_MODEL, ...FALLBACK_MODELS.filter(m => m !== PRIMARY_MODEL)];
+  const startedAt = Date.now();
+  let lastError = null;
 
-  try {
-    let lastError = null;
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const model = modelsToTry[i];
+    const remainingBudgetMs = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (remainingBudgetMs < 3000) {
+      break;
+    }
 
-    for (let i = 0; i < modelsToTry.length; i++) {
-      const model = modelsToTry[i];
-      const { response, data } = await callGemini({ apiKey, model, instructions, prompt });
+    const attemptTimeoutMs = Math.min(PER_ATTEMPT_TIMEOUT_MS, remainingBudgetMs);
+
+    try {
+      const { response, data } = await callGemini({
+        apiKey,
+        model,
+        instructions,
+        prompt,
+        timeoutMs: attemptTimeoutMs
+      });
 
       if (response.ok) {
         const candidate = data.candidates?.[0];
@@ -263,23 +322,27 @@ module.exports = async function handler(req, res) {
       console.error(`Gemini API error (${model}, HTTP ${response.status}):`, data?.error || data);
       lastError = formatGeminiError(response.status, data?.error);
 
-      // Only fall back to another model if the model ID itself isn't available (404) or rate limited (429)
-      const shouldRetryNextModel = response.status === 404 || response.status === 429;
-      if (!shouldRetryNextModel) {
+      if (!isRetryableStatus(response.status)) {
         return res.status(lastError.status).json({ error: lastError.message });
       }
+    } catch (error) {
+      console.error(`Gemini attempt failed (${model}):`, error?.name || error);
+      if (isTimeoutError(error)) {
+        lastError = {
+          status: 504,
+          message: "Gemini API timed out before responding. Please try a shorter query or try again."
+        };
+        continue;
+      }
+      lastError = {
+        status: 502,
+        message: "AI service connection failed. Please try again."
+      };
+      continue;
     }
-
-    return res.status(lastError?.status || 502).json({
-      error: lastError?.message || "Gemini could not process the request."
-    });
-  } catch (error) {
-    console.error("Agent handler error:", error);
-    const isTimeout = error?.name === "TimeoutError" || error?.name === "AbortError";
-    return res.status(isTimeout ? 504 : 500).json({
-      error: isTimeout
-        ? "Gemini API timed out before responding. Please try a shorter query or try again."
-        : "AI service connection failed. Please try again."
-    });
   }
+
+  return res.status(lastError?.status || 502).json({
+    error: lastError?.message || "Gemini could not process the request."
+  });
 };

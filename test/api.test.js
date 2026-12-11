@@ -57,7 +57,7 @@ test("agentHandler validates agent and question", async () => {
   else process.env.GEMINI_API_KEY = prev;
 });
 
-test("agentHandler uses gemini-3.8-flash with thinkingConfig and parses Trip stops", async () => {
+test("agentHandler uses fast gemini-3.5-flash-lite with minimal thinking and parses Trip stops", async () => {
   const prevKey = process.env.GEMINI_API_KEY;
   const prevFetch = global.fetch;
   process.env.GEMINI_API_KEY = "test-key-placeholder";
@@ -95,17 +95,28 @@ test("agentHandler uses gemini-3.8-flash with thinkingConfig and parses Trip sto
       body: {
         agent: "trip",
         question: "Plan a 1 day trip",
-        options: { duration: "1 Day", budget: "Budget" }
+        options: {
+          duration: "1 Day",
+          budget: "Budget",
+          dietary: "Vegan",
+          accessibility: "Step-free / Wheelchair-accessible focus",
+          language: "fr"
+        }
       }
     }, res);
 
     assert.equal(res.statusCode, 200);
-    assert.match(capturedUrl, /models\/gemini-3\.8-flash:generateContent$/);
+    assert.match(capturedUrl, /models\/gemini-3\.5-flash-lite:generateContent$/);
     assert.equal(capturedUrl.includes("test-key-placeholder"), false);
     assert.equal(capturedHeaders["x-goog-api-key"], "test-key-placeholder");
-    assert.equal(capturedBody.generationConfig.maxOutputTokens, 4096);
-    assert.deepEqual(capturedBody.generationConfig.thinkingConfig, { thinkingLevel: "low" });
-    assert.equal(res.body.modelUsed, "gemini-3.8-flash");
+    assert.equal(capturedBody.generationConfig.maxOutputTokens, 1600);
+    assert.equal(capturedBody.generationConfig.temperature, undefined);
+    assert.deepEqual(capturedBody.generationConfig.thinkingConfig, { thinkingLevel: "minimal" });
+    const promptSent = capturedBody.contents[0].parts[0].text;
+    assert.match(promptSent, /Dietary preference: Vegan/);
+    assert.match(promptSent, /Accessibility \/ pace: Step-free/);
+    assert.match(promptSent, /Response language: French/);
+    assert.equal(res.body.modelUsed, "gemini-3.5-flash-lite");
     assert.equal(res.body.stops.length, 1);
     assert.equal(res.body.stops[0].name, "Cubbon Park");
     assert.equal(res.body.answer.includes("STOPS_JSON"), false);
@@ -116,7 +127,7 @@ test("agentHandler uses gemini-3.8-flash with thinkingConfig and parses Trip sto
   }
 });
 
-test("agentHandler falls back on 404 and parses Hotel comparisons", async () => {
+test("agentHandler falls back on timeout errors and parses Hotel comparisons", async () => {
   const prevKey = process.env.GEMINI_API_KEY;
   const prevFetch = global.fetch;
   process.env.GEMINI_API_KEY = "test-key-placeholder";
@@ -124,14 +135,10 @@ test("agentHandler falls back on 404 and parses Hotel comparisons", async () => 
   const modelsCalled = [];
   global.fetch = async (url) => {
     modelsCalled.push(url);
-    if (url.includes("gemini-3.8-flash")) {
-      return {
-        ok: false,
-        status: 404,
-        async text() {
-          return JSON.stringify({ error: { message: "Model not found" } });
-        }
-      };
+    if (url.includes("gemini-3.5-flash-lite")) {
+      const err = new Error("The operation timed out");
+      err.name = "TimeoutError";
+      throw err;
     }
     return {
       ok: true,
@@ -160,9 +167,75 @@ test("agentHandler falls back on 404 and parses Hotel comparisons", async () => 
 
     assert.equal(res.statusCode, 200);
     assert.equal(modelsCalled.length, 2);
-    assert.equal(res.body.modelUsed, "gemini-4-hydrogen");
+    assert.match(modelsCalled[0], /gemini-3\.5-flash-lite/);
+    assert.match(modelsCalled[1], /gemini-3\.8-flash/);
+    assert.equal(res.body.modelUsed, "gemini-3.8-flash");
     assert.equal(res.body.comparisons.length, 1);
     assert.equal(res.body.comparisons[0].name, "Zostel Indiranagar");
+  } finally {
+    global.fetch = prevFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test("agentHandler returns 504 when all models time out", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  const prevFetch = global.fetch;
+  process.env.GEMINI_API_KEY = "test-key-placeholder";
+
+  const modelsCalled = [];
+  global.fetch = async (url) => {
+    modelsCalled.push(url);
+    const err = new Error("Timed out");
+    err.name = "TimeoutError";
+    throw err;
+  };
+
+  try {
+    const res = createMockRes();
+    await agentHandler({
+      method: "POST",
+      body: { agent: "trip", question: "Plan 3 days in Bengaluru" }
+    }, res);
+
+    assert.equal(res.statusCode, 504);
+    assert.equal(modelsCalled.length, 3);
+    assert.match(res.body.error, /timed out/i);
+  } finally {
+    global.fetch = prevFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test("agentHandler fails fast on 403 permission error without retrying fallback models", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  const prevFetch = global.fetch;
+  process.env.GEMINI_API_KEY = "test-key-placeholder";
+
+  let callCount = 0;
+  global.fetch = async () => {
+    callCount++;
+    return {
+      ok: false,
+      status: 403,
+      async text() {
+        return JSON.stringify({ error: { message: "API key not valid" } });
+      }
+    };
+  };
+
+  try {
+    const res = createMockRes();
+    await agentHandler({
+      method: "POST",
+      body: { agent: "trip", question: "Plan 1 day" }
+    }, res);
+
+    assert.equal(res.statusCode, 502);
+    assert.equal(callCount, 1);
+    assert.match(res.body.error, /permission denied/i);
   } finally {
     global.fetch = prevFetch;
     if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
@@ -251,6 +324,109 @@ test("mandiHandler forwards filters, enriches freshness and computes market comp
     assert.equal(res.body.summary.lowestMarket.market, "Kolar");
     assert.equal(res.body.summary.highestMarket.market, "Binny Mill (F&V), Bangalore");
     assert.equal(res.body.summary.averageModalPrice, 1350);
+  } finally {
+    global.fetch = prevFetch;
+    if (prevKey === undefined) delete process.env.DATA_GOV_KEY;
+    else process.env.DATA_GOV_KEY = prevKey;
+    if (prevId === undefined) delete process.env.MANDI_RESOURCE_ID;
+    else process.env.MANDI_RESOURCE_ID = prevId;
+  }
+});
+
+test("dev-server serves static UI assets and blocks api source reads", async () => {
+  const { server } = require("../dev-server");
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    const paths = [
+      "/",
+      "/styles.css",
+      "/app.js",
+      "/data/bengaluru.js",
+      "/assets/hero-bengaluru.jpg",
+      "/assets/dest-lalbagh.jpg",
+      "/assets/dest-indiranagar.jpg",
+      "/assets/dest-palace.jpg"
+    ];
+    for (const p of paths) {
+      const resp = await fetch(baseUrl + p);
+      assert.equal(resp.status, 200, `Expected 200 for ${p}`);
+    }
+    const blocked = await fetch(baseUrl + "/api/agent.js");
+    assert.equal(blocked.status, 403);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test("agentHandler handles Buffer bodies and trims whitespace in GEMINI_API_KEY", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  const prevFetch = global.fetch;
+  process.env.GEMINI_API_KEY = "  trimmed-key-placeholder \n";
+
+  let sentKey = "";
+  global.fetch = async (_url, init) => {
+    sentKey = init.headers["x-goog-api-key"];
+    return {
+      ok: true,
+      status: 200,
+      async text() {
+        return JSON.stringify({
+          candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Ok" }] } }]
+        });
+      }
+    };
+  };
+
+  try {
+    const res = createMockRes();
+    const rawBuf = Buffer.from(JSON.stringify({ agent: "trip", question: "Cubbon Park" }), "utf8");
+    await agentHandler({ method: "POST", body: rawBuf }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(sentKey, "trimmed-key-placeholder");
+  } finally {
+    global.fetch = prevFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test("mandiHandler trims env vars and handles array query parameters safely", async () => {
+  const prevKey = process.env.DATA_GOV_KEY;
+  const prevId = process.env.MANDI_RESOURCE_ID;
+  const prevFetch = global.fetch;
+  process.env.DATA_GOV_KEY = " gov-key-trimmed \n";
+  process.env.MANDI_RESOURCE_ID = " 9ef84268-d588-465a-a308-a864a43d0070 ";
+
+  const requestedUrls = [];
+  global.fetch = async (url) => {
+    requestedUrls.push(url);
+    return {
+      ok: true,
+      status: 200,
+      async text() {
+        return JSON.stringify({
+          total: 1,
+          records: [{ commodity: "Tomato", state: "Karnataka", market: "Kolar", arrival_date: formatDmy(0), modal_price: "1200" }]
+        });
+      }
+    };
+  };
+
+  try {
+    const res = createMockRes();
+    await mandiHandler({
+      method: "GET",
+      query: { commodity: ["Tomato", "Onion"], state: ["Karnataka"] }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(requestedUrls.length, 1);
+    assert.match(requestedUrls[0], /\/resource\/9ef84268-d588-465a-a308-a864a43d0070\?/);
+    assert.match(requestedUrls[0], /api-key=gov-key-trimmed/);
+    assert.match(requestedUrls[0], /filters%5Bcommodity%5D=Tomato/);
   } finally {
     global.fetch = prevFetch;
     if (prevKey === undefined) delete process.env.DATA_GOV_KEY;

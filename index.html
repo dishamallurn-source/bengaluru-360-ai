@@ -7,802 +7,151 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-  <style>
-    :root {
-      --bg: #080d1a;
-      --bg-elevated: #0f172a;
-      --surface: #131c33;
-      --surface-soft: #1a2542;
-      --border: #283558;
-      --border-strong: #3b4d7c;
-      --text: #f1f5f9;
-      --text-muted: #9aa7c7;
-      --accent: #8b5cf6;
-      --accent-hover: #7c3aed;
-      --accent-soft: rgba(139, 92, 246, 0.16);
-      --teal: #14b8a6;
-      --teal-soft: rgba(20, 184, 166, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.14);
-      --success: #34d399;
-      --success-soft: rgba(52, 211, 153, 0.14);
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
-      --shadow: 0 18px 45px rgba(2, 6, 23, 0.45);
-    }
-
-    * { box-sizing: border-box; }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 12% 0%, rgba(139, 92, 246, 0.18), transparent 40%),
-        radial-gradient(circle at 88% 8%, rgba(20, 184, 166, 0.12), transparent 36%),
-        var(--bg);
-      color: var(--text);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.55;
-      min-height: 100vh;
-    }
-
-    a { color: #c4b5fd; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    /* Header */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      backdrop-filter: blur(14px);
-      background: rgba(8, 13, 26, 0.84);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .topbar-inner {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #8b5cf6, #14b8a6);
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 16px;
-      color: #fff;
-      box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
-    }
-
-    .brand-title {
-      font-size: 1.1rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin: 0;
-    }
-
-    .brand-tagline {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin: 0;
-    }
-
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .nav-tab {
-      background: transparent;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .nav-tab:hover {
-      color: var(--text);
-      border-color: var(--border-strong);
-      background: var(--surface);
-    }
-
-    .nav-tab.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-      box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
-    }
-
-    /* Main Layout */
-    main {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 28px 20px 60px;
-    }
-
-    .hero {
-      text-align: center;
-      padding: 26px 12px 22px;
-      max-width: 780px;
-      margin: 0 auto;
-    }
-
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      color: #ddd6fe;
-      padding: 5px 13px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 14px;
-    }
-
-    .hero h1 {
-      font-size: clamp(2rem, 4.5vw, 3rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin: 0 0 10px;
-      line-height: 1.12;
-    }
-
-    .hero h1 span {
-      background: linear-gradient(135deg, #c4b5fd, #5eead4);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero p {
-      color: var(--text-muted);
-      font-size: 1.02rem;
-      margin: 0 auto;
-      max-width: 640px;
-    }
-
-    /* Core Agent Overview Cards */
-    .agent-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      margin: 26px 0 30px;
-    }
-
-    .agent-card {
-      background: linear-gradient(180deg, rgba(26, 37, 66, 0.72), rgba(19, 28, 51, 0.95));
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-      cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .agent-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow);
-    }
-
-    .agent-card.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.45), var(--shadow);
-    }
-
-    .agent-card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .agent-card h3 {
-      margin: 0;
-      font-size: 1.12rem;
-      color: #e9d5ff;
-    }
-
-    .pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      background: var(--surface-soft);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-    }
-
-    .pill-live {
-      background: var(--success-soft);
-      color: var(--success);
-      border-color: rgba(52, 211, 153, 0.35);
-    }
-
-    .pill-warn {
-      background: var(--amber-soft);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    .pill-danger {
-      background: var(--danger-soft);
-      color: #fca5a5;
-      border-color: rgba(248, 113, 113, 0.35);
-    }
-
-    .agent-card p {
-      margin: 6px 0 0;
-      color: var(--text-muted);
-      font-size: 0.9rem;
-    }
-
-    /* Buttons & Form Controls */
-    button, .btn {
-      font-family: inherit;
-      font-size: 0.92rem;
-      font-weight: 600;
-      border-radius: 10px;
-      border: 0;
-      padding: 11px 16px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all 0.16s ease;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .btn-secondary {
-      background: var(--surface-soft);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover:not(:disabled) {
-      background: #233258;
-      border-color: var(--border-strong);
-    }
-
-    .btn-sm {
-      padding: 7px 12px;
-      font-size: 0.82rem;
-      border-radius: 8px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      background: var(--bg-elevated);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 13px;
-      font-family: inherit;
-      font-size: 0.94rem;
-      outline: none;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
-    }
-
-    /* Panel */
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      box-shadow: var(--shadow);
-      margin-bottom: 24px;
-    }
-
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-
-    .panel-header h2 {
-      margin: 0;
-      font-size: 1.35rem;
-      letter-spacing: -0.01em;
-    }
-
-    .panel-header p {
-      margin: 4px 0 0;
-      color: var(--text-muted);
-      font-size: 0.92rem;
-    }
-
-    .hidden { display: none !important; }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .controls-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .prompt-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: stretch;
-    }
-
-    .prompt-row input {
-      flex: 1;
-      min-width: 240px;
-    }
-
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0 16px;
-    }
-
-    .chip {
-      background: var(--bg-elevated);
-      color: #cbd5e1;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .chip:hover, .chip.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #ede9fe;
-    }
-
-    /* Status & Alerts */
-    .status-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      margin-top: 14px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-
-    .status-bar.loading {
-      border-color: rgba(139, 92, 246, 0.45);
-      color: #ddd6fe;
-    }
-
-    .status-bar.error {
-      background: var(--danger-soft);
-      border-color: rgba(248, 113, 113, 0.45);
-      color: #fecaca;
-    }
-
-    .status-bar.success {
-      background: var(--success-soft);
-      border-color: rgba(52, 211, 153, 0.35);
-      color: #a7f3d0;
-    }
-
-    .status-bar.warn {
-      background: var(--amber-soft);
-      border-color: rgba(245, 158, 11, 0.4);
-      color: #fde68a;
-    }
-
-    .spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      border-top-color: #c4b5fd;
-      border-radius: 50%;
-      animation: spin 0.75s linear infinite;
-      flex-shrink: 0;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* Formatted AI Response */
-    .ai-output {
-      margin-top: 16px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 18px 20px;
-      line-height: 1.7;
-      overflow-wrap: anywhere;
-    }
-
-    .ai-output h2, .ai-output h3, .ai-output h4 {
-      color: #ddd6fe;
-      margin: 16px 0 8px;
-      line-height: 1.3;
-    }
-    .ai-output h2:first-child, .ai-output h3:first-child { margin-top: 0; }
-    .ai-output p { margin: 8px 0; }
-    .ai-output ul, .ai-output ol { margin: 8px 0 12px 20px; padding: 0; }
-    .ai-output li { margin-bottom: 5px; }
-    .ai-output strong { color: #fff; }
-    .ai-output code {
-      background: var(--surface);
-      padding: 2px 6px;
-      border-radius: 5px;
-      font-size: 0.88em;
-    }
-
-    /* Map Section */
-    .map-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    #map {
-      height: 410px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      z-index: 1;
-    }
-
-    .route-banner {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: var(--radius-md);
-      background: var(--teal-soft);
-      border: 1px solid rgba(20, 184, 166, 0.35);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .route-stops {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .route-stop-pill {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(20, 184, 166, 0.45);
-      color: #ccfbf1;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .numbered-marker {
-      background: #8b5cf6;
-      color: #fff;
-      border: 2px solid #fff;
-      border-radius: 50%;
-      width: 28px;
-      height: 28px;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 13px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-    }
-
-    /* Hotel Neighbourhood & Comparison */
-    .neighbourhood-box {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .comparison-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 14px;
-      margin-top: 16px;
-    }
-
-    .compare-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .compare-card h4 {
-      margin: 0;
-      color: #e9d5ff;
-      font-size: 1.02rem;
-    }
-
-    .link-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 6px;
-    }
-
-    .ext-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      color: #c4b5fd;
-    }
-    .ext-link:hover {
-      background: #233258;
-      text-decoration: none;
-    }
-
-    /* Mandi Summary & Table */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin: 16px 0;
-    }
-
-    .stat-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px;
-    }
-
-    .stat-label {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .stat-value {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #fff;
-    }
-
-    .stat-sub {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    .compare-markets-box {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      margin: 16px 0;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      margin-top: 14px;
-      background: var(--bg-elevated);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 720px;
-      font-size: 0.88rem;
-    }
-
-    th {
-      background: var(--surface-soft);
-      color: #cbd5e1;
-      text-align: left;
-      padding: 11px 12px;
-      font-weight: 600;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
-
-    td {
-      padding: 10px 12px;
-      border-top: 1px solid rgba(40, 53, 88, 0.7);
-      color: var(--text);
-      vertical-align: middle;
-    }
-
-    tr:hover td { background: rgba(139, 92, 246, 0.06); }
-
-    .disclaimer {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: 10px;
-    }
-
-    footer {
-      text-align: center;
-      padding: 26px 20px;
-      border-top: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.86rem;
-    }
-
-    @media (max-width: 900px) {
-      .agent-grid { grid-template-columns: 1fr; }
-      .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 600px) {
-      .controls-grid, .controls-grid-3, .stats-grid { grid-template-columns: 1fr; }
-      .panel { padding: 18px 15px; }
-      #map { height: 320px; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <div class="brand-logo" aria-hidden="true">B3</div>
+  <div class="container topbar-inner">
+    <a class="brand" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+      <div class="brand-mark" aria-hidden="true">B3</div>
       <div>
-        <div class="brand-title">Bengaluru 360 AI</div>
-        <div class="brand-tagline">Explore Bengaluru. Your Way.</div>
+        <div class="brand-name">Bengaluru 360 AI</div>
+        <div class="brand-sub">Explore Bengaluru. Your Way.</div>
       </div>
-    </div>
+    </a>
 
-    <nav class="nav-tabs" aria-label="Core AI Agents">
-      <button class="nav-tab active" data-tab="trip" onclick="switchAgent('trip')">🗺️ Trip Agent</button>
-      <button class="nav-tab" data-tab="hotel" onclick="switchAgent('hotel')">🏨 Hotel Agent</button>
-      <button class="nav-tab" data-tab="mandi" onclick="switchAgent('mandi')">🌾 Mandi Agent</button>
+    <nav class="nav-center" role="tablist" aria-label="Primary Workspaces">
+      <button type="button" role="tab" aria-selected="true" aria-controls="panel-trip" class="nav-tab active" data-tab="trip" onclick="switchAgent('trip')" data-i18n="tabTrip">🗺️ Trip Agent</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-hotel" class="nav-tab" data-tab="hotel" onclick="switchAgent('hotel')" data-i18n="tabHotel">🏨 Hotel Agent</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-mandi" class="nav-tab" data-tab="mandi" onclick="switchAgent('mandi')" data-i18n="tabMandi">🌾 Mandi Agent</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-intl" class="nav-tab" data-tab="intl" onclick="switchAgent('intl')" data-i18n="tabIntl">🌍 Visitor Guide</button>
     </nav>
+
+    <div class="header-prefs" aria-label="Display Preferences">
+      <select id="uiLang" class="pref-select" aria-label="Language selector" onchange="applyLanguage()">
+        <option value="en">EN · English</option>
+        <option value="hi">HI · हिन्दी</option>
+        <option value="kn">KN · ಕನ್ನಡ</option>
+        <option value="fr">FR · Français</option>
+        <option value="es">ES · Español</option>
+        <option value="de">DE · Deutsch</option>
+      </select>
+      <select id="uiCurrency" class="pref-select" aria-label="Currency display" onchange="applyCurrency()">
+        <option value="INR">₹ INR</option>
+        <option value="USD">$ USD (est.)</option>
+        <option value="EUR">€ EUR (est.)</option>
+      </select>
+    </div>
   </div>
 </header>
 
-<main>
-  <section class="hero">
-    <div class="hero-badge">Tourists · Expats · International Students · Families · Local Explorers</div>
-    <h1>Discover <span>Bengaluru</span> Smarter</h1>
-    <p>
-      Plan personalised city itineraries with live interactive maps, compare neighbourhoods and stay options,
-      and inspect agricultural commodity prices from India's official Open Government Data platform.
-    </p>
-  </section>
-
-  <!-- Three Equally Important Core Agents -->
-  <section class="agent-grid" aria-label="Choose an AI Agent">
-    <div class="agent-card active" id="card-trip" onclick="switchAgent('trip')">
-      <div>
-        <div class="agent-card-head">
-          <h3>🗺️ Trip Agent</h3>
-          <span class="pill">Gemini AI + Map</span>
+<main id="top" class="container">
+  <!-- Immersive Hero -->
+  <section class="hero-wrap" aria-label="Bengaluru 360 AI Overview">
+    <div class="hero-card">
+      <img class="hero-bg" src="assets/hero-bengaluru.jpg" alt="Twilight view of Vidhana Soudha and Cubbon Park greenery in Bengaluru">
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-pill" data-i18n="heroBadge">Tourists · Expats · International Students · Families · Local Explorers</div>
+        <h1 class="hero-title" data-i18n="heroHeadline">Explore Bengaluru. <span>Your Way.</span></h1>
+        <p class="hero-desc" data-i18n="heroSub">
+          Editorial city intelligence for discovering Bengaluru's parks, neighbourhoods, stays, and live agricultural markets — built for global visitors and locals alike.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" onclick="jumpToAgent('trip')" data-i18n="ctaTrip">Plan a Bengaluru Trip</button>
+          <button type="button" class="btn btn-teal" onclick="jumpToAgent('hotel')" data-i18n="ctaHotel">Compare Neighbourhoods & Stays</button>
+          <button type="button" class="btn btn-secondary" onclick="jumpToAgent('mandi')" data-i18n="ctaMandi">Open Mandi Intelligence</button>
         </div>
-        <p>Personalised 1-day & multi-day itineraries, cafes, hidden gems, and interactive OpenStreetMap routes.</p>
       </div>
-      <button type="button" class="btn-primary">Open Trip Agent</button>
-    </div>
-
-    <div class="agent-card" id="card-hotel" onclick="switchAgent('hotel')">
-      <div>
-        <div class="agent-card-head">
-          <h3>🏨 Hotel Agent</h3>
-          <span class="pill">Gemini AI + Compare</span>
-        </div>
-        <p>Hotels, hostels & serviced apartments filtered by neighbourhood, budget & type with verified search links.</p>
-      </div>
-      <button type="button" class="btn-secondary">Open Hotel Agent</button>
-    </div>
-
-    <div class="agent-card" id="card-mandi" onclick="switchAgent('mandi')">
-      <div>
-        <div class="agent-card-head">
-          <h3>🌾 Mandi Agent</h3>
-          <span class="pill">data.gov.in Live</span>
-        </div>
-        <p>Filter agricultural commodity prices by crop, state & market, compare markets, and check arrival dates.</p>
-      </div>
-      <button type="button" class="btn-secondary">Open Mandi Agent</button>
     </div>
   </section>
 
-  <!-- 1. TRIP AGENT WORKSPACE -->
-  <section class="panel" id="panel-trip" aria-labelledby="tripHeading">
+  <!-- Three Visually Distinct Core Agent Cards -->
+  <section class="agent-cards" aria-label="Core AI Agents">
+    <article class="agent-card active" data-accent="violet" id="card-trip" tabindex="0" onclick="jumpToAgent('trip')">
+      <div>
+        <div class="agent-meta">
+          <div class="agent-icon" aria-hidden="true">🗺️</div>
+          <span class="pill pill-violet">Gemini AI + Leaflet Map</span>
+        </div>
+        <h3>Trip Agent</h3>
+        <p>Day-by-day timelines, hidden gems, dietary & accessibility tailoring, estimated budgets, and verified map routes.</p>
+      </div>
+      <button type="button" class="btn btn-primary">Launch Trip Agent</button>
+    </article>
+
+    <article class="agent-card" data-accent="teal" id="card-hotel" tabindex="0" onclick="jumpToAgent('hotel')">
+      <div>
+        <div class="agent-meta">
+          <div class="agent-icon" aria-hidden="true">🏨</div>
+          <span class="pill pill-teal">Stays & Neighbourhoods</span>
+        </div>
+        <h3>Hotel Agent</h3>
+        <p>Hotels, hostels & serviced apartments compared side-by-side with pros, cons, area fit, and verified search links.</p>
+      </div>
+      <button type="button" class="btn btn-secondary">Launch Hotel Agent</button>
+    </article>
+
+    <article class="agent-card" data-accent="amber" id="card-mandi" tabindex="0" onclick="jumpToAgent('mandi')">
+      <div>
+        <div class="agent-meta">
+          <div class="agent-icon" aria-hidden="true">🌾</div>
+          <span class="pill pill-warn">data.gov.in Market Data</span>
+        </div>
+        <h3>Mandi Agent</h3>
+        <p>Market intelligence dashboard for crop prices across Karnataka & India with comparison charts and date freshness.</p>
+      </div>
+      <button type="button" class="btn btn-secondary">Launch Mandi Agent</button>
+    </article>
+  </section>
+
+  <!-- Featured Bengaluru Destinations -->
+  <section class="section-block" id="destinationsSection" aria-labelledby="destHeading">
+    <div class="section-head">
+      <div>
+        <h2 id="destHeading">Featured Bengaluru Destinations</h2>
+        <p>Curated highlights across central gardens, heritage palaces, and creative cafe corridors.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('mapSection').scrollIntoView({behavior:'smooth'})">Explore Full Map ↓</button>
+    </div>
+    <div class="dest-grid" id="featuredDestGrid"></div>
+  </section>
+
+  <!-- Interactive City Discovery Preview -->
+  <section class="section-block" id="discoverySection" aria-labelledby="discoveryHeading">
+    <div class="discovery-preview">
+      <div class="section-head" style="margin-bottom:8px;">
+        <div>
+          <h2 id="discoveryHeading">Interactive City Discovery Preview</h2>
+          <p id="discoverySubtitle">Preview curated Bengaluru trails by mood before generating your full AI itinerary.</p>
+        </div>
+        <div class="chips" style="margin:0;" id="vibeChips">
+          <button type="button" class="chip active" onclick="selectDiscoveryVibe('morning', this)">Morning Parks</button>
+          <button type="button" class="chip" onclick="selectDiscoveryVibe('cafes', this)">Cafes & Indie</button>
+          <button type="button" class="chip" onclick="selectDiscoveryVibe('family', this)">Family & Accessible</button>
+          <button type="button" class="chip" onclick="selectDiscoveryVibe('culture', this)">Palaces & Markets</button>
+        </div>
+      </div>
+      <div class="preview-grid" id="discoveryGrid"></div>
+    </div>
+  </section>
+
+  <!-- WORKSPACE 1: TRIP AGENT -->
+  <section class="panel" id="panel-trip" role="tabpanel" aria-labelledby="tripHeading">
     <div class="panel-header">
       <div>
-        <h2 id="tripHeading">🗺️ Trip Agent — Bengaluru Itinerary Planner</h2>
-        <p>Get custom day-by-day plans tailored to your pace, budget, and travel style, plotted on the map below.</p>
+        <h2 id="tripHeading" data-i18n="tripHeading">🗺️ Trip Agent — Personalised Bengaluru Itinerary</h2>
+        <p>Build 1-day or multi-day plans with visual timelines, estimated budgets, dietary/accessibility filters, and map routes.</p>
       </div>
-      <span class="pill">Estimates only · Verify hours before visiting</span>
+      <span class="pill pill-violet">Estimates labelled · Verify live hours</span>
     </div>
 
-    <div class="controls-grid">
+    <div class="controls-grid-4">
       <div>
-        <label for="tripDuration">Trip Duration</label>
+        <label for="tripDuration">Duration</label>
         <select id="tripDuration">
           <option value="1 Day">1 Day</option>
           <option value="2 Days" selected>2 Days</option>
@@ -811,63 +160,116 @@
         </select>
       </div>
       <div>
-        <label for="tripBudget">Daily Budget (Estimated)</label>
+        <label for="tripBudget">Budget Tier</label>
         <select id="tripBudget">
-          <option value="Budget (under ₹2,000/day)">Budget (under ₹2,000/day)</option>
-          <option value="Mid-range (₹2,000–₹6,000/day)" selected>Mid-range (₹2,000–₹6,000/day)</option>
-          <option value="Premium (₹6,000+/day)">Premium (₹6,000+/day)</option>
+          <option value="Budget (under ₹2,000/day)">Budget (&lt; ₹2,000/day est.)</option>
+          <option value="Mid-range (₹2,000–₹6,000/day)" selected>Mid-range (₹2k–₹6k/day est.)</option>
+          <option value="Premium (₹6,000+/day)">Premium (₹6,000+/day est.)</option>
         </select>
       </div>
       <div>
         <label for="tripTraveler">Traveller Profile</label>
         <select id="tripTraveler">
           <option value="Solo Explorer">Solo Explorer</option>
+          <option value="Family with Kids">Family with Kids</option>
           <option value="International Visitor / Expat">International Visitor / Expat</option>
           <option value="International Student">International Student</option>
-          <option value="Family with Kids">Family with Kids</option>
           <option value="Friends / Group">Friends / Group</option>
         </select>
       </div>
       <div>
-        <label for="tripInterests">Primary Focus</label>
+        <label for="tripInterests">Primary Interests</label>
         <select id="tripInterests">
           <option value="Balanced Mix (attractions, parks & food)">Balanced Mix</option>
           <option value="Parks, Heritage & Architecture">Parks & Heritage</option>
           <option value="Specialty Cafes, Craft Coffee & Microbreweries">Cafes & Microbreweries</option>
           <option value="Hidden Gems, Art & Local Markets">Hidden Gems & Markets</option>
-          <option value="Family-Friendly Nature & Science Spots">Family Nature & Science</option>
+          <option value="Family Nature & Interactive Museums">Family Nature & Science</option>
         </select>
       </div>
     </div>
 
-    <div class="chips" aria-label="Trip prompt examples">
-      <button type="button" class="chip" onclick="useTripPreset('Plan a relaxed 2-day Bengaluru trip covering Cubbon Park, Lalbagh, specialty cafes in Indiranagar, and a local market.')">2-day classic + cafes</button>
-      <button type="button" class="chip" onclick="useTripPreset('Suggest a 1-day hidden gems and street food trail in Bengaluru for an international student on a budget.')">1-day budget hidden gems</button>
-      <button type="button" class="chip" onclick="useTripPreset('Plan a 3-day family-friendly Bengaluru itinerary with parks, museums, and comfortable dining spots.')">3-day family itinerary</button>
-      <button type="button" class="chip" onclick="useTripPreset('I just moved to Bengaluru as an expat. Recommend weekend cultural spots, green walks, and social neighbourhoods.')">Expat weekend guide</button>
+    <div class="controls-grid-3">
+      <div>
+        <label for="tripDietary">Dietary Preference</label>
+        <select id="tripDietary">
+          <option value="No specific restriction">All / Local Classics</option>
+          <option value="Vegetarian">Vegetarian (South Indian / Darshini)</option>
+          <option value="Vegan">Vegan-Friendly</option>
+          <option value="Jain">Jain Vegetarian</option>
+          <option value="Halal-friendly">Halal-Friendly</option>
+          <option value="Gluten-free options">Gluten-Free Friendly</option>
+        </select>
+      </div>
+      <div>
+        <label for="tripAccess">Accessibility & Pace</label>
+        <select id="tripAccess">
+          <option value="Standard walking pace">Standard Pace</option>
+          <option value="Step-free / Wheelchair-accessible focus">Step-Free / Wheelchair Focus</option>
+          <option value="Stroller-friendly & kid-paced">Stroller-Friendly & Kid-Paced</option>
+          <option value="Relaxed pace with minimal commuting">Relaxed Pace / Low Transit</option>
+        </select>
+      </div>
+      <div>
+        <label for="tripSavedSelect">Saved Itineraries (Local Browser)</label>
+        <select id="tripSavedSelect" onchange="loadSavedTrip(this.value)">
+          <option value="">Load a saved itinerary...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="chips" aria-label="Trip prompt presets">
+      <button type="button" class="chip" onclick="useTripPreset('Plan a relaxed 2-day Bengaluru trip covering Cubbon Park, Lalbagh, specialty cafes in Indiranagar, and Church Street.')">2-day classic + cafes</button>
+      <button type="button" class="chip" onclick="useTripPreset('Suggest a 1-day hidden gems, filter coffee and market trail in Bengaluru for a solo budget traveller.')">1-day budget hidden gems</button>
+      <button type="button" class="chip" onclick="useTripPreset('Plan a 3-day family-friendly Bengaluru itinerary with accessible parks, science museums, and comfortable dining.')">3-day family accessible</button>
+      <button type="button" class="chip" onclick="useTripPreset('I just moved to Bengaluru as an expat. Suggest weekend cultural walks, neighbourhood cafes, and local markets.')">Expat weekend explorer</button>
     </div>
 
     <div class="prompt-row">
-      <input id="tripQuestion" type="text"
-        placeholder="Example: Plan a 2-day Bengaluru itinerary with parks, filter coffee, and Church Street...">
-      <button type="button" id="tripSubmitBtn" class="btn-primary" onclick="askTripAgent()">Plan My Trip</button>
+      <input id="tripQuestion" type="text" placeholder="Describe your ideal Bengaluru trip (days, neighbourhoods, food, or pace)...">
+      <button type="button" id="tripSubmitBtn" class="btn btn-primary" onclick="askTripAgent()" data-i18n="planBtn">Generate Itinerary</button>
     </div>
 
     <div id="tripStatus" class="status-bar hidden" role="status" aria-live="polite"></div>
-    <div id="tripOutput" class="ai-output hidden"></div>
-  </section>
-
-  <!-- 2. HOTEL AGENT WORKSPACE -->
-  <section class="panel hidden" id="panel-hotel" aria-labelledby="hotelHeading">
-    <div class="panel-header">
-      <div>
-        <h2 id="hotelHeading">🏨 Hotel Agent — Neighbourhoods & Stay Finder</h2>
-        <p>Filter hotels, hostels, and serviced apartments, compare options, and open verified external search links.</p>
-      </div>
-      <span class="pill pill-warn">Never invents live rates or availability</span>
+    <div id="tripSkeleton" class="skeleton-wrap hidden" aria-hidden="true">
+      <div class="skeleton-line" style="width:45%;"></div>
+      <div class="skeleton-line" style="width:92%;"></div>
+      <div class="skeleton-line" style="width:84%;"></div>
+      <div class="skeleton-line" style="width:68%;"></div>
     </div>
 
-    <div class="controls-grid">
+    <div id="tripBudgetBar" class="budget-strip hidden"></div>
+    <div id="tripActionsBar" class="saved-trips-bar hidden">
+      <span class="pill pill-teal">Generated Itinerary Ready</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="saveCurrentTrip()">Save Locally</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCurrentTrip()">Download .md</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div id="tripResultsGrid" class="trip-results-grid hidden">
+      <div id="tripTimeline" class="timeline-box"></div>
+      <div id="tripOutput" class="ai-output"></div>
+    </div>
+
+    <div id="tripEmptyState" class="empty-state">
+      <strong>Your personalised Bengaluru itinerary will appear here</strong>
+      Choose your trip duration, dietary/accessibility preferences, or pick a preset above to generate a visual day-by-day timeline and interactive map route.
+    </div>
+  </section>
+
+  <!-- WORKSPACE 2: HOTEL AGENT -->
+  <section class="panel hidden" id="panel-hotel" role="tabpanel" aria-labelledby="hotelHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="hotelHeading" data-i18n="hotelHeading">🏨 Hotel Agent — Neighbourhoods & Stay Comparison</h2>
+        <p>Filter hotels, hostels, and serviced apartments by area & budget, compare pros/cons, and open verified search links.</p>
+      </div>
+      <span class="pill pill-warn">Estimates only · Live rates & availability never fabricated</span>
+    </div>
+
+    <div class="controls-grid-4">
       <div>
         <label for="hotelArea">Neighbourhood</label>
         <select id="hotelArea" onchange="updateNeighbourhoodGuide()">
@@ -885,7 +287,7 @@
       <div>
         <label for="hotelType">Accommodation Type</label>
         <select id="hotelType">
-          <option value="All">All Types (Hotel / Hostel / Apt)</option>
+          <option value="All">All (Hotel / Hostel / Apt)</option>
           <option value="Hotel">Hotel</option>
           <option value="Hostel">Hostel / Co-living</option>
           <option value="Serviced Apartment">Serviced Apartment</option>
@@ -894,66 +296,84 @@
       <div>
         <label for="hotelBudget">Estimated Nightly Budget</label>
         <select id="hotelBudget">
-          <option value="Budget (under ₹2,500/night est.)">Budget (under ₹2,500/night est.)</option>
-          <option value="Mid-range (₹2,500–₹6,000/night est.)" selected>Mid-range (₹2,500–₹6,000/night est.)</option>
+          <option value="Budget (under ₹2,500/night est.)">Budget (&lt; ₹2,500/night est.)</option>
+          <option value="Mid-range (₹2,500–₹6,000/night est.)" selected>Mid-range (₹2.5k–₹6k/night est.)</option>
           <option value="Upscale (₹6,000+/night est.)">Upscale (₹6,000+/night est.)</option>
         </select>
       </div>
       <div>
-        <label for="hotelGuests">Guests & Rating Preference</label>
+        <label for="hotelGuests">Guests & Accessibility</label>
         <select id="hotelGuests">
           <option value="1 Guest, 4.0+ rating preference">1 Guest (4.0+ pref.)</option>
           <option value="2 Guests, 4.0+ rating preference" selected>2 Guests (4.0+ pref.)</option>
-          <option value="Family / 3+ Guests, 4.5+ rating preference">Family / 3+ (4.5+ pref.)</option>
+          <option value="Family / 3+ Guests, accessible rooms preferred">Family / Accessible Focus</option>
         </select>
       </div>
     </div>
 
-    <!-- Neighbourhood Quick Guide -->
-    <div class="neighbourhood-box" id="neighbourhoodGuide">
+    <div class="neighbourhood-card" id="neighbourhoodGuide">
       <div>
-        <strong id="nbTitle">Choose a neighbourhood for local area insights</strong>
-        <p class="disclaimer" id="nbDesc" style="margin:4px 0 0;">
-          Select Indiranagar, Koramangala, MG Road, Jayanagar, Whitefield, or others above to see vibe, transit tips, and instant verified search links.
+        <div class="pill pill-teal" style="margin-bottom:8px;">Neighbourhood Suitability</div>
+        <strong id="nbTitle" style="display:block; font-size:1.02rem;">Select a Bengaluru neighbourhood to inspect transit & pros/cons</strong>
+        <p id="nbDesc" style="margin:6px 0 0; font-size:0.87rem; color:var(--text-secondary);">
+          Compare Indiranagar (cafes & metro), Koramangala (student hostels), MG Road (sightseeing), Jayanagar (families), or Whitefield (tech corridor).
         </p>
+        <div id="nbProsCons" class="pros-cons-mini hidden"></div>
       </div>
-      <div class="link-row" id="nbQuickLinks">
-        <a class="ext-link" href="https://www.google.com/maps/search/hotels+in+Bengaluru" target="_blank" rel="noopener noreferrer">🗺️ Google Maps Hotels</a>
-        <a class="ext-link" href="https://www.booking.com/searchresults.html?ss=Bengaluru%2C+India" target="_blank" rel="noopener noreferrer">🔍 Booking.com Search</a>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-start;">
+        <span id="nbTransitBadge" class="pill">Choose an area for metro/bus info</span>
+        <div id="nbQuickLinks" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="ext-link" href="https://www.google.com/maps/search/hotels+in+Bengaluru" target="_blank" rel="noopener noreferrer">🗺️ Google Maps Hotels ↗</a>
+          <a class="ext-link" href="https://www.booking.com/searchresults.html?ss=Bengaluru%2C+India" target="_blank" rel="noopener noreferrer">🔍 Booking.com Search ↗</a>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleNeighbourhoodMatrix()">Compare All 8 Neighbourhoods</button>
       </div>
     </div>
+    <div id="nbMatrixWrap" class="table-wrap hidden" style="margin-bottom:16px;"></div>
 
-    <div class="chips" aria-label="Hotel prompt examples">
-      <button type="button" class="chip" onclick="useHotelPreset('Compare safe, social hostels and budget hotels in Indiranagar or Koramangala near metro/cafes for a solo international student.')">Student hostels in Indiranagar/Koramangala</button>
+    <div class="chips" aria-label="Hotel prompt presets">
+      <button type="button" class="chip" onclick="useHotelPreset('Compare safe, well-located hostels and budget hotels in Indiranagar or Koramangala for an international student.')">Student hostels in Indiranagar/Koramangala</button>
       <button type="button" class="chip" onclick="useHotelPreset('Compare quiet family-friendly hotels and serviced apartments near Cubbon Park, MG Road, or Jayanagar.')">Family stays near central parks</button>
-      <button type="button" class="chip" onclick="useHotelPreset('Recommend serviced apartments for a 2-week expat work trip in Whitefield or Indiranagar with good commute options.')">Expat serviced apartments</button>
+      <button type="button" class="chip" onclick="useHotelPreset('Recommend serviced apartments for an expat work stay in Whitefield or Indiranagar with easy metro commute.')">Expat serviced apartments</button>
     </div>
 
     <div class="prompt-row">
-      <input id="hotelQuestion" type="text"
-        placeholder="Example: Compare mid-range hotels and serviced apartments in Indiranagar near the metro...">
-      <button type="button" id="hotelSubmitBtn" class="btn-primary" onclick="askHotelAgent()">Find & Compare Stays</button>
+      <input id="hotelQuestion" type="text" placeholder="Ask for stay comparisons (e.g., mid-range boutique hotels near Indiranagar Metro)...">
+      <button type="button" id="hotelSubmitBtn" class="btn btn-teal" onclick="askHotelAgent()" data-i18n="hotelBtn">Compare Stays</button>
     </div>
 
     <div id="hotelStatus" class="status-bar hidden" role="status" aria-live="polite"></div>
+    <div id="hotelSkeleton" class="skeleton-wrap hidden" aria-hidden="true">
+      <div class="skeleton-line" style="width:55%;"></div>
+      <div class="skeleton-line" style="width:90%;"></div>
+      <div class="skeleton-line" style="width:76%;"></div>
+    </div>
+
     <div id="hotelComparisons" class="comparison-grid hidden"></div>
-    <div id="hotelOutput" class="ai-output hidden"></div>
+    <div id="hotelCompareTableWrap" class="table-wrap hidden"></div>
+    <div id="hotelOutput" class="ai-output hidden" style="margin-top:16px;"></div>
+
+    <div id="hotelEmptyState" class="empty-state">
+      <strong>Side-by-side stay comparisons will appear here</strong>
+      Filter by neighbourhood, type, and budget above to compare recommended options with pros, cons, estimated price bands, and verified search links.
+    </div>
+
     <p class="disclaimer">
-      Transparency note: AI price figures are rough category estimates, not live quotes. Ratings and room availability are never fabricated — always verify live rates on Google Maps, Booking.com, or the property's official site.
+      Transparency policy: Price bands are category estimates (converted only as indicative reference when USD/EUR is selected). Ratings and room availability are never fabricated — always verify live figures via the linked search buttons.
     </p>
   </section>
 
-  <!-- 3. MANDI AGENT WORKSPACE -->
-  <section class="panel hidden" id="panel-mandi" aria-labelledby="mandiHeading">
+  <!-- WORKSPACE 3: MANDI AGENT -->
+  <section class="panel hidden" id="panel-mandi" role="tabpanel" aria-labelledby="mandiHeading">
     <div class="panel-header">
       <div>
-        <h2 id="mandiHeading">🌾 Mandi Agent — Agricultural Commodity Prices</h2>
-        <p>Live data from Open Government Data Platform India (<code>data.gov.in</code>) with market comparison & freshness checks.</p>
+        <h2 id="mandiHeading" data-i18n="mandiHeading">🌾 Mandi Agent — Agricultural Market Intelligence</h2>
+        <p>Inspect agricultural commodity rates from Open Government Data India (<code>data.gov.in</code>) with market comparison charts and date freshness alerts.</p>
       </div>
       <span class="pill" id="mandiLiveBadge">Ready to query</span>
     </div>
 
-    <div class="controls-grid">
+    <div class="controls-grid-4">
       <div>
         <label for="mandiCommodity">Commodity</label>
         <input id="mandiCommodity" type="text" placeholder="e.g., Tomato, Onion, Potato, Rice">
@@ -967,31 +387,50 @@
         <input id="mandiMarket" type="text" placeholder="e.g., Bengaluru, Yeshwanthpur, Kolar">
       </div>
       <div style="display:flex; align-items:flex-end; gap:8px;">
-        <button type="button" id="mandiFetchBtn" class="btn-primary" style="flex:1;" onclick="loadMandi()">Fetch Prices</button>
-        <button type="button" class="btn-secondary" onclick="clearMandiFilters()">Reset</button>
+        <button type="button" id="mandiFetchBtn" class="btn btn-primary" style="flex:1;" onclick="loadMandi()" data-i18n="mandiBtn">Fetch Market Data</button>
+        <button type="button" class="btn btn-secondary" onclick="clearMandiFilters()">Reset</button>
       </div>
     </div>
 
-    <div class="chips" aria-label="Quick Mandi commodity filters">
+    <div class="chips" aria-label="Quick mandi presets">
       <button type="button" class="chip" onclick="quickMandi('Tomato', 'Karnataka')">Karnataka · Tomato</button>
       <button type="button" class="chip" onclick="quickMandi('Onion', 'Karnataka')">Karnataka · Onion</button>
       <button type="button" class="chip" onclick="quickMandi('Potato', 'Karnataka')">Karnataka · Potato</button>
       <button type="button" class="chip" onclick="quickMandi('', 'Karnataka', 'Bengaluru')">Bengaluru Markets</button>
       <button type="button" class="chip" onclick="quickMandi('', '', '')">All India Latest</button>
+      <select id="mandiSort" class="pref-select" aria-label="Sort mandi records" onchange="sortAndRenderMandi()" style="margin-left:auto;">
+        <option value="default">Sort: Dataset order</option>
+        <option value="modal-asc">Modal Price: Low → High</option>
+        <option value="modal-desc">Modal Price: High → Low</option>
+      </select>
     </div>
 
     <div id="mandiStatus" class="status-bar hidden" role="status" aria-live="polite"></div>
-
-    <!-- Mandi Summary Stats -->
     <div id="mandiStats" class="stats-grid hidden"></div>
 
-    <!-- Market-to-Market Price Comparison -->
-    <div id="mandiCompareBox" class="compare-markets-box hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-        <strong>📊 Compare Prices Between Two Markets (₹ / Quintal = 100 kg)</strong>
-        <span class="disclaimer" style="margin:0;">Verify arrival date before comparing across different days</span>
+    <div id="mandiVizGrid" class="mandi-viz-grid hidden">
+      <div class="chart-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong>Market Price Comparison (Min / Modal / Max)</strong>
+          <span class="pill" id="mandiUnitPill">₹ / Quintal (100 kg)</span>
+        </div>
+        <div id="mandiBarChart"></div>
       </div>
-      <div class="controls-grid-3" style="margin-bottom:10px;">
+
+      <div class="chart-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong>Historical Price Trend Check</strong>
+          <span class="pill" id="mandiTrendBadge">Checking dates</span>
+        </div>
+        <div id="mandiTrendBox" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div id="mandiCommodityCards" class="commodity-cards hidden"></div>
+
+    <div id="mandiCompareBox" class="chart-card hidden" style="margin-top:14px;">
+      <strong style="display:block; margin-bottom:10px;">Two-Market Spread Calculator</strong>
+      <div class="controls-grid-3" style="margin-bottom:0;">
         <div>
           <label for="compareMarketA">Market A</label>
           <select id="compareMarketA" onchange="renderMarketComparison()"></select>
@@ -1000,13 +439,10 @@
           <label for="compareMarketB">Market B</label>
           <select id="compareMarketB" onchange="renderMarketComparison()"></select>
         </div>
-        <div style="display:flex; align-items:center;">
-          <div id="compareResult" class="stat-card" style="width:100%;"></div>
-        </div>
+        <div id="compareResult" class="stat-card"></div>
       </div>
     </div>
 
-    <!-- Mandi Table -->
     <div id="mandiTableWrap" class="table-wrap hidden">
       <table>
         <thead>
@@ -1019,840 +455,121 @@
             <th>Modal (₹/q)</th>
             <th>Max (₹/q)</th>
             <th>Market Date</th>
-            <th>Status</th>
+            <th>Freshness</th>
           </tr>
         </thead>
         <tbody id="mandiTableBody"></tbody>
       </table>
     </div>
+
+    <div id="mandiEmptyState" class="empty-state">
+      <strong>Query live government agricultural market prices</strong>
+      Click "Fetch Market Data" or pick a quick preset above to inspect commodity prices, units, arrival dates, and market spreads.
+    </div>
+
     <p class="disclaimer">
-      Price unit: Indian Rupees (₹) per Quintal (100 kg) unless specified otherwise by the dataset. Records older than 3 days are flagged as outdated.
+      Source: Open Government Data (OGD) Platform India (<code>data.gov.in</code>). Unit: Indian Rupees (₹) per Quintal (100 kg). Multi-day trend charts render only when multiple distinct <code>arrival_date</code> entries exist in the returned records.
     </p>
   </section>
 
-  <!-- INTERACTIVE LEAFLET MAP -->
-  <section class="panel" id="mapSection" aria-labelledby="mapHeading">
-    <div class="panel-header" style="margin-bottom:12px;">
+  <!-- WORKSPACE 4: INTERNATIONAL VISITOR GUIDE -->
+  <section class="panel hidden" id="panel-intl" role="tabpanel" aria-labelledby="intlHeading">
+    <div class="panel-header">
       <div>
-        <h2 id="mapHeading">📍 Interactive Bengaluru Map (OpenStreetMap & Leaflet)</h2>
-        <p>Explore curated landmarks, parks, cafes & neighbourhoods — or generate a Trip Agent itinerary to plot your route.</p>
+        <h2 id="intlHeading" data-i18n="intlHeading">🌍 International Visitor & Practical City Guide</h2>
+        <p>Essential Bengaluru guidance for tourists, expats, international students, and families (static reference guide — verify live schedules locally).</p>
       </div>
+      <span class="pill pill-teal" id="fxRateBadge">Currency display: INR (₹)</span>
     </div>
 
-    <div class="map-toolbar">
-      <div class="chips" style="margin:0;" id="mapCategoryChips">
-        <button type="button" class="chip active" data-cat="all" onclick="filterMapCategory('all', this)">All Places</button>
-        <button type="button" class="chip" data-cat="park" onclick="filterMapCategory('park', this)">Parks & Nature</button>
-        <button type="button" class="chip" data-cat="heritage" onclick="filterMapCategory('heritage', this)">Heritage & Culture</button>
-        <button type="button" class="chip" data-cat="cafe" onclick="filterMapCategory('cafe', this)">Cafes & Hangouts</button>
-        <button type="button" class="chip" data-cat="market" onclick="filterMapCategory('market', this)">Markets & Shopping</button>
-        <button type="button" class="chip" data-cat="neighbourhood" onclick="filterMapCategory('neighbourhood', this)">Neighbourhoods</button>
+    <div class="intl-grid">
+      <div class="intl-card">
+        <h3>🚇 Getting Around (Metro & Airport)</h3>
+        <ul>
+          <li><strong>Namma Metro:</strong> Purple Line (Whitefield ↔ MG Road ↔ Cubbon Park ↔ Challaghatta) and Green Line (Nagasandra ↔ Malleswaram ↔ Lalbagh ↔ Silk Institute). Buy QR tickets via WhatsApp/Namma Metro or tap contactless metro cards.</li>
+          <li><strong>Airport (BLR) Bus:</strong> BMTC <em>Vayu Vajra</em> AC buses (KIA series) run regularly between Kempegowda Airport and MG Road, Indiranagar, Koramangala, Whitefield & Electronic City — check BMTC counters at Arrivals for current schedules.</li>
+          <li><strong>Cabs & Autos:</strong> Uber, Ola, and Namma Yatri are widely used; agree on meter or app fare before riding.</li>
+        </ul>
       </div>
-      <button type="button" class="btn-secondary btn-sm" onclick="resetMapView()">Reset Map View</button>
+
+      <div class="intl-card">
+        <h3>💳 SIM Cards, Payments & Etiquette</h3>
+        <ul>
+          <li><strong>Digital Payments (UPI):</strong> Foreign visitors from eligible countries can activate <em>UPI One World</em> wallets at airport exchange desks; international Visa/Mastercard cards work at most hotels, malls, and restaurants, while street stalls prefer UPI or small cash (₹50–₹500).</li>
+          <li><strong>Connectivity:</strong> Airtel & Jio tourist eSIM/SIM kiosks operate inside BLR International Arrivals (carry passport + visa copy).</li>
+          <li><strong>Weather:</strong> Pleasant mornings/evenings (16–28°C most of the year); pack a light rain jacket for May–October showers.</li>
+        </ul>
+      </div>
+
+      <div class="intl-card">
+        <h3>🥗 Dietary & Dining Navigation</h3>
+        <ul>
+          <li><strong>Vegetarian & Vegan:</strong> Traditional <em>darshinis</em> serve fresh idli, dosa, and filter coffee; ask for vegan (no ghee/curd) clearly as ghee is common.</li>
+          <li><strong>Jain & Allergens:</strong> Many South & North Indian kitchens across Jayanagar, Malleswaram, and Indiranagar offer Jain (no onion/garlic/root veg) meals on request.</li>
+          <li><strong>Halal & Global:</strong> Shivajinagar, Frazer Town, Koramangala, and Indiranagar offer broad Halal, Middle Eastern, East Asian, and European dining.</li>
+        </ul>
+      </div>
+
+      <div class="intl-card">
+        <h3>♿ Family & Accessibility Guidance</h3>
+        <ul>
+          <li><strong>Best Step-Free Spots:</strong> Cubbon Park paved paths, Lalbagh main promenade, UB City, Visvesvaraya Museum, and Namma Metro stations (elevators at all stations).</li>
+          <li><strong>Older Heritage Sites:</strong> Bangalore Palace, Tipu Sultan's Palace, and KR Market have steps, uneven cobbles, or dense crowds.</li>
+          <li><strong>Emergency Contacts (India):</strong> All-in-one Emergency `112`, Police `100`, Medical/Ambulance `108`.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE OPENSTREETMAP + LEAFLET MAP -->
+  <section class="panel" id="mapSection" aria-labelledby="mapHeading">
+    <div class="panel-header" style="margin-bottom:14px;">
+      <div>
+        <h2 id="mapHeading">📍 Interactive Bengaluru Map (OpenStreetMap & Leaflet)</h2>
+        <p>Filter verified landmarks by category, family suitability, or accessibility — or plot your Trip Agent itinerary stops.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="resetMapView()">Reset Map View</button>
+    </div>
+
+    <div class="chips" style="margin-top:0;" id="mapCategoryChips">
+      <button type="button" class="chip active" data-cat="all" onclick="filterMapCategory('all', this)">All Places</button>
+      <button type="button" class="chip" data-cat="park" onclick="filterMapCategory('park', this)">Parks & Nature</button>
+      <button type="button" class="chip" data-cat="heritage" onclick="filterMapCategory('heritage', this)">Heritage</button>
+      <button type="button" class="chip" data-cat="cafe" onclick="filterMapCategory('cafe', this)">Cafes & Plazas</button>
+      <button type="button" class="chip" data-cat="market" onclick="filterMapCategory('market', this)">Markets & Food</button>
+      <button type="button" class="chip" data-cat="neighbourhood" onclick="filterMapCategory('neighbourhood', this)">Neighbourhoods</button>
+      <button type="button" class="chip" data-cat="accessible" onclick="filterMapCategory('accessible', this)">♿ Step-Free Friendly</button>
+      <button type="button" class="chip" data-cat="family" onclick="filterMapCategory('family', this)">👨‍👩‍👧 Family Friendly</button>
     </div>
 
     <div id="map"></div>
 
     <div id="routeBanner" class="route-banner hidden">
       <div>
-        <strong style="display:block; margin-bottom:6px;">🧭 Plotted Trip Stops (suggested stop sequence, straight-line guide)</strong>
-        <div id="routeStopsList" class="route-stops"></div>
+        <strong style="display:block; margin-bottom:6px;">🧭 Plotted Itinerary Sequence <span id="routeDistText" style="font-weight:500; font-size:0.86rem;"></span></strong>
+        <div id="routeStopsList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn-secondary btn-sm" onclick="fitRouteBounds()">Fit Route</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="fitRouteBounds()">Fit Route</button>
         <a id="osmRouteLink" class="ext-link" href="https://www.openstreetmap.org" target="_blank" rel="noopener noreferrer">Open in OpenStreetMap ↗</a>
-        <button type="button" class="btn-secondary btn-sm" onclick="clearTripRoute()">Clear Route</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="clearTripRoute()">Clear Route</button>
       </div>
     </div>
 
     <p class="disclaimer">
-      Map tiles & geographical data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Rendered with Leaflet.
+      Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · Rendered with Leaflet. Plotted lines show suggested stop order and straight-line distance (not live traffic routing).
     </p>
   </section>
 </main>
 
 <footer>
-  Bengaluru 360 AI · Explore Bengaluru. Your Way. · Powered by Gemini AI, OpenStreetMap/Leaflet &amp; data.gov.in
+  <div class="container">
+    <strong>Bengaluru 360 AI</strong> · Explore Bengaluru. Your Way. · Powered by Google Gemini API, OpenStreetMap/Leaflet &amp; data.gov.in
+  </div>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-// =========================================================
-// 1. Curated Verified Bengaluru Landmarks & Neighbourhoods
-// =========================================================
-const BENGALURU_PLACES = [
-  { name: "Vidhana Soudha", lat: 12.9797, lng: 77.5907, cat: "heritage", desc: "Iconic neo-Dravidian state legislature building.", aliases: ["vidhana soudha"] },
-  { name: "Cubbon Park", lat: 12.9763, lng: 77.5929, cat: "park", desc: "300-acre green lung in central Bengaluru ideal for morning walks.", aliases: ["cubbon", "sri chamarajendra park"] },
-  { name: "Lalbagh Botanical Garden", lat: 12.9507, lng: 77.5848, cat: "park", desc: "Historic botanical garden famous for its Glass House & century-old trees.", aliases: ["lalbagh", "lal bagh"] },
-  { name: "Bangalore Palace", lat: 12.9987, lng: 77.5920, cat: "heritage", desc: "Tudor-style royal palace inspired by Windsor Castle.", aliases: ["bangalore palace", "bengaluru palace"] },
-  { name: "Tipu Sultan's Summer Palace", lat: 12.9593, lng: 77.5736, cat: "heritage", desc: "18th-century Indo-Islamic teakwood palace near KR Market.", aliases: ["tipu sultan", "summer palace"] },
-  { name: "ISKCON Temple Bengaluru", lat: 13.0108, lng: 77.5511, cat: "heritage", desc: "Hilltop cultural complex and temple in Rajajinagar.", aliases: ["iskcon"] },
-  { name: "National Gallery of Modern Art", lat: 12.9896, lng: 77.5880, cat: "heritage", desc: "Quiet heritage mansion gallery showcasing Indian modern art.", aliases: ["ngma", "modern art"] },
-  { name: "Visvesvaraya Industrial & Technological Museum", lat: 12.9752, lng: 77.5963, cat: "heritage", desc: "Hands-on science museum right next to Cubbon Park; great for families.", aliases: ["visvesvaraya", "science museum"] },
-  { name: "Bull Temple (Dodda Basavana Gudi)", lat: 12.9420, lng: 77.5681, cat: "heritage", desc: "16th-century temple in Basavanagudi with a monolithic Nandi.", aliases: ["bull temple", "basavanagudi"] },
-  { name: "Ulsoor Lake", lat: 12.9817, lng: 77.6200, cat: "park", desc: "Scenic urban lake with walking paths in central-east Bengaluru.", aliases: ["ulsoor lake", "halasuru lake"] },
-  { name: "Sankey Tank", lat: 13.0099, lng: 77.5739, cat: "park", desc: "Peaceful sunset walking lake near Malleswaram & Sadashivanagar.", aliases: ["sankey tank"] },
-  { name: "Bannerghatta Biological Park", lat: 12.8009, lng: 77.5777, cat: "park", desc: "Wildlife reserve, butterfly park & safari south of the city.", aliases: ["bannerghatta"] },
-  { name: "Nandi Hills", lat: 13.3702, lng: 77.6835, cat: "park", desc: "Popular sunrise hill fortress ~60 km north of Bengaluru.", aliases: ["nandi hills"] },
-  { name: "Church Street", lat: 12.9752, lng: 77.6048, cat: "cafe", desc: "Walkable hub of indie bookstores, cafes, and restaurants.", aliases: ["church street"] },
-  { name: "MG Road", lat: 12.9756, lng: 77.6066, cat: "neighbourhood", desc: "Central business boulevard with Purple Line metro connectivity.", aliases: ["mg road", "mahatma gandhi road"] },
-  { name: "Brigade Road", lat: 12.9718, lng: 77.6070, cat: "market", desc: "Lively shopping street connecting MG Road and Residency Road.", aliases: ["brigade road"] },
-  { name: "Commercial Street", lat: 12.9833, lng: 77.6080, cat: "market", desc: "Bustling street-shopping lane for textiles, jewellery & bargains.", aliases: ["commercial street"] },
-  { name: "UB City", lat: 12.9719, lng: 77.5960, cat: "cafe", desc: "Upscale dining & luxury plaza overlooking Cubbon Park.", aliases: ["ub city"] },
-  { name: "KR Market (City Market)", lat: 12.9634, lng: 77.5764, cat: "market", desc: "Historic wholesale flower, produce & spice market.", aliases: ["kr market", "city market"] },
-  { name: "VV Puram Food Street", lat: 12.9488, lng: 77.5756, cat: "market", desc: "Famous evening vegetarian street-food lane (Thindi Beedi).", aliases: ["vv puram", "food street", "thindi beedi"] },
-  { name: "Indiranagar (100 Feet Road)", lat: 12.9784, lng: 77.6408, cat: "neighbourhood", desc: "Tree-lined neighbourhood packed with specialty coffee, microbreweries & boutiques.", aliases: ["indiranagar", "100 feet road", "12th main"] },
-  { name: "Koramangala (4th Block)", lat: 12.9352, lng: 77.6245, cat: "neighbourhood", desc: "Startup & student-friendly hub with cafes, hostels and eateries.", aliases: ["koramangala"] },
-  { name: "Jayanagar (4th Block)", lat: 12.9250, lng: 77.5938, cat: "neighbourhood", desc: "Classic leafy residential district with traditional darshinis & shopping.", aliases: ["jayanagar"] },
-  { name: "Malleswaram (8th Cross)", lat: 13.0031, lng: 77.5715, cat: "neighbourhood", desc: "Heritage Bengaluru neighbourhood famous for filter coffee, dosas & flower markets.", aliases: ["malleswaram", "malleshwaram"] },
-  { name: "Whitefield", lat: 12.9698, lng: 77.7500, cat: "neighbourhood", desc: "Major eastern IT corridor with tech parks, malls & Purple Line metro.", aliases: ["whitefield"] },
-  { name: "Electronic City", lat: 12.8452, lng: 77.6602, cat: "neighbourhood", desc: "Southern tech campus hub with long-stay hotels & apartments.", aliases: ["electronic city"] },
-  { name: "Hebbal", lat: 13.0358, lng: 77.5970, cat: "neighbourhood", desc: "Northern gateway with lake park and convenient airport access.", aliases: ["hebbal", "airport road"] }
-];
-
-const NEIGHBOURHOOD_INFO = {
-  "Indiranagar": {
-    title: "Indiranagar — Cafes, Nightlife & Purple Line Metro",
-    desc: "Best for solo travellers, young professionals & expats. Walkable 12th Main & 100 Feet Road, direct Metro access to MG Road & Whitefield.",
-    lat: 12.9784, lng: 77.6408
-  },
-  "Koramangala": {
-    title: "Koramangala — Startup Hub, Hostels & Budget Dining",
-    desc: "Best for international students, backpackers & foodies. Great hostels, co-living spaces and cafes (no direct metro yet; use cabs/buses).",
-    lat: 12.9352, lng: 77.6245
-  },
-  "MG Road / CBD": {
-    title: "MG Road / Central — First-Time Tourists & Sightseeing",
-    desc: "Best for short sightseeing trips and business stays. Steps away from Cubbon Park, Church Street, and Metro interchange.",
-    lat: 12.9756, lng: 77.6066
-  },
-  "Jayanagar": {
-    title: "Jayanagar — Leafy, Safe & Family-Friendly",
-    desc: "Best for families and longer peaceful stays. Green avenues, Green Line metro, Lalbagh nearby, and classic South Indian eateries.",
-    lat: 12.9250, lng: 77.5938
-  },
-  "Malleswaram": {
-    title: "Malleswaram — Old Bengaluru Charm & Filter Coffee",
-    desc: "Best for culture lovers and families wanting calm, authentic local markets, temples, and Sankey Tank walks.",
-    lat: 13.0031, lng: 77.5715
-  },
-  "Whitefield": {
-    title: "Whitefield — Eastern Tech Corridor & Business Stays",
-    desc: "Best for corporate visitors & expats working at ITPL/Whitefield. Connected via Purple Line Metro.",
-    lat: 12.9698, lng: 77.7500
-  },
-  "Electronic City": {
-    title: "Electronic City — Southern IT Hub",
-    desc: "Best for visitors with work in Electronic City Phase 1/2. Quiet serviced apartments; ~45–75 min from central Bengaluru.",
-    lat: 12.8452, lng: 77.6602
-  },
-  "Hebbal / Airport Road": {
-    title: "Hebbal / Airport Road — Transit & North Bengaluru",
-    desc: "Best for early flights to Kempegowda International Airport (BLR) and business parks near Manyata Tech Park.",
-    lat: 13.0358, lng: 77.5970
-  }
-};
-
-// =========================================================
-// 2. Agent Switching
-// =========================================================
-let activeTab = "trip";
-
-function switchAgent(agent) {
-  activeTab = agent;
-  ["trip", "hotel", "mandi"].forEach(name => {
-    document.getElementById(`panel-${name}`).classList.toggle("hidden", name !== agent);
-    document.getElementById(`card-${name}`).classList.toggle("active", name === agent);
-
-    const cardBtn = document.querySelector(`#card-${name} button`);
-    cardBtn.className = name === agent ? "btn-primary" : "btn-secondary";
-
-    const navBtn = document.querySelector(`.nav-tab[data-tab="${name}"]`);
-    navBtn.classList.toggle("active", name === agent);
-  });
-
-  if (agent === "mandi" && !window.__mandiLoadedOnce) {
-    loadMandi();
-  }
-  setTimeout(() => map.invalidateSize(), 120);
-}
-
-// =========================================================
-// 3. Safe HTML Escaping & Markdown Renderer
-// =========================================================
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function renderSafeMarkdown(markdown) {
-  const escaped = escapeHtml(markdown);
-  const lines = escaped.split(/\r?\n/);
-  let html = "";
-  let inUl = false;
-  let inOl = false;
-
-  const closeLists = () => {
-    if (inUl) { html += "</ul>"; inUl = false; }
-    if (inOl) { html += "</ol>"; inOl = false; }
-  };
-
-  const inlineFormat = (txt) => {
-    return txt
-      .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-      .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-  };
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) {
-      closeLists();
-      continue;
-    }
-
-    if (/^###\s+/.test(line)) {
-      closeLists();
-      html += `<h4>${inlineFormat(line.replace(/^###\s+/, ""))}</h4>`;
-    } else if (/^##\s+/.test(line)) {
-      closeLists();
-      html += `<h3>${inlineFormat(line.replace(/^##\s+/, ""))}</h3>`;
-    } else if (/^#\s+/.test(line)) {
-      closeLists();
-      html += `<h2>${inlineFormat(line.replace(/^#\s+/, ""))}</h2>`;
-    } else if (/^[-*•]\s+/.test(line)) {
-      if (inOl) { html += "</ol>"; inOl = false; }
-      if (!inUl) { html += "<ul>"; inUl = true; }
-      html += `<li>${inlineFormat(line.replace(/^[-*•]\s+/, ""))}</li>`;
-    } else if (/^\d+\.\s+/.test(line)) {
-      if (inUl) { html += "</ul>"; inUl = false; }
-      if (!inOl) { html += "<ol>"; inOl = true; }
-      html += `<li>${inlineFormat(line.replace(/^\d+\.\s+/, ""))}</li>`;
-    } else {
-      closeLists();
-      html += `<p>${inlineFormat(line)}</p>`;
-    }
-  }
-  closeLists();
-  return html;
-}
-
-function setStatus(elId, type, message, showSpinner = false) {
-  const el = document.getElementById(elId);
-  el.className = `status-bar ${type}`;
-  el.innerHTML = "";
-  if (showSpinner) {
-    const sp = document.createElement("span");
-    sp.className = "spinner";
-    el.appendChild(sp);
-  }
-  const span = document.createElement("span");
-  span.textContent = message;
-  el.appendChild(span);
-}
-
-// =========================================================
-// 4. Leaflet Map & Trip Route Integration
-// =========================================================
-const map = L.map("map").setView([12.9716, 77.5946], 12);
-
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-}).addTo(map);
-
-const baseLayer = L.layerGroup().addTo(map);
-const routeLayer = L.layerGroup().addTo(map);
-let currentRouteBounds = null;
-
-function renderBaseMarkers(category = "all") {
-  baseLayer.clearLayers();
-  const filtered = category === "all"
-    ? BENGALURU_PLACES
-    : BENGALURU_PLACES.filter(p => p.cat === category);
-
-  filtered.forEach(place => {
-    const marker = L.marker([place.lat, place.lng]);
-    marker.bindPopup(
-      `<strong>${escapeHtml(place.name)}</strong><br>` +
-      `<span style="font-size:12px;color:#475569;">${escapeHtml(place.desc)}</span><br>` +
-      `<a href="https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=16/${place.lat}/${place.lng}" target="_blank" rel="noopener noreferrer" style="font-size:12px;">View on OpenStreetMap ↗</a>`
-    );
-    marker.addTo(baseLayer);
-  });
-}
-
-renderBaseMarkers("all");
-
-function filterMapCategory(cat, btn) {
-  document.querySelectorAll("#mapCategoryChips .chip").forEach(c => c.classList.remove("active"));
-  if (btn) btn.classList.add("active");
-  renderBaseMarkers(cat);
-}
-
-function resetMapView() {
-  map.setView([12.9716, 77.5946], 12);
-}
-
-function findMatchingPlace(stopName) {
-  if (!stopName) return null;
-  const q = stopName.toLowerCase().trim();
-  return BENGALURU_PLACES.find(p =>
-    p.name.toLowerCase() === q ||
-    p.name.toLowerCase().includes(q) ||
-    q.includes(p.name.toLowerCase()) ||
-    p.aliases.some(alias => q.includes(alias))
-  ) || null;
-}
-
-function plotTripStops(stops, itineraryText) {
-  routeLayer.clearLayers();
-  const matched = [];
-  const seen = new Set();
-
-  if (Array.isArray(stops)) {
-    stops.forEach(stop => {
-      const place = findMatchingPlace(stop?.name);
-      if (place && !seen.has(place.name)) {
-        seen.add(place.name);
-        matched.push({ ...place, note: stop.note || place.desc, day: stop.day || 1 });
-      }
-    });
-  }
-
-  // Fallback: scan itinerary text for known landmarks if structured JSON returned few/none
-  if (matched.length < 2 && itineraryText) {
-    const lower = itineraryText.toLowerCase();
-    BENGALURU_PLACES.forEach(place => {
-      const mentioned = lower.includes(place.name.toLowerCase()) ||
-        place.aliases.some(a => lower.includes(a));
-      if (mentioned && !seen.has(place.name) && matched.length < 8) {
-        seen.add(place.name);
-        matched.push({ ...place, note: place.desc, day: 1 });
-      }
-    });
-  }
-
-  const banner = document.getElementById("routeBanner");
-  const listEl = document.getElementById("routeStopsList");
-  listEl.innerHTML = "";
-
-  if (!matched.length) {
-    banner.classList.add("hidden");
-    currentRouteBounds = null;
-    return;
-  }
-
-  const latLngs = [];
-  matched.forEach((stop, index) => {
-    const num = index + 1;
-    latLngs.push([stop.lat, stop.lng]);
-
-    const icon = L.divIcon({
-      className: "",
-      html: `<div class="numbered-marker">${num}</div>`,
-      iconSize: [28, 28],
-      iconAnchor: [14, 14]
-    });
-
-    L.marker([stop.lat, stop.lng], { icon })
-      .bindPopup(`<strong>Stop ${num}: ${escapeHtml(stop.name)}</strong><br><span style="font-size:12px;">${escapeHtml(stop.note)}</span>`)
-      .addTo(routeLayer);
-
-    const pill = document.createElement("button");
-    pill.type = "button";
-    pill.className = "route-stop-pill";
-    pill.textContent = `${num}. ${stop.name}`;
-    pill.onclick = () => map.setView([stop.lat, stop.lng], 14);
-    listEl.appendChild(pill);
-  });
-
-  if (latLngs.length >= 2) {
-    L.polyline(latLngs, {
-      color: "#14b8a6",
-      weight: 4,
-      opacity: 0.9,
-      dashArray: "8, 8"
-    }).addTo(routeLayer);
-  }
-
-  currentRouteBounds = L.latLngBounds(latLngs);
-  fitRouteBounds();
-
-  const first = matched[0];
-  const last = matched[matched.length - 1];
-  const osmUrl = matched.length >= 2
-    ? `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${first.lat}%2C${first.lng}%3B${last.lat}%2C${last.lng}`
-    : `https://www.openstreetmap.org/?mlat=${first.lat}&mlon=${first.lng}#map=15/${first.lat}/${first.lng}`;
-  document.getElementById("osmRouteLink").href = osmUrl;
-  banner.classList.remove("hidden");
-}
-
-function fitRouteBounds() {
-  if (currentRouteBounds) {
-    map.fitBounds(currentRouteBounds, { padding: [40, 40], maxZoom: 14 });
-  }
-}
-
-function clearTripRoute() {
-  routeLayer.clearLayers();
-  currentRouteBounds = null;
-  document.getElementById("routeBanner").classList.add("hidden");
-}
-
-// =========================================================
-// 5. Trip Agent Logic
-// =========================================================
-function useTripPreset(text) {
-  document.getElementById("tripQuestion").value = text;
-  document.getElementById("tripQuestion").focus();
-}
-
-async function askTripAgent() {
-  const questionEl = document.getElementById("tripQuestion");
-  const btn = document.getElementById("tripSubmitBtn");
-  const outputEl = document.getElementById("tripOutput");
-
-  let question = questionEl.value.trim();
-  const duration = document.getElementById("tripDuration").value;
-  const budget = document.getElementById("tripBudget").value;
-  const travelerType = document.getElementById("tripTraveler").value;
-  const interests = document.getElementById("tripInterests").value;
-
-  if (!question) {
-    question = `Create a ${duration} Bengaluru itinerary for a ${travelerType} on a ${budget} budget focusing on ${interests}.`;
-    questionEl.value = question;
-  }
-
-  btn.disabled = true;
-  outputEl.classList.add("hidden");
-  setStatus("tripStatus", "loading", "Trip Agent is crafting your Bengaluru itinerary...", true);
-
-  try {
-    const response = await fetch("/api/agent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        agent: "trip",
-        question,
-        options: { duration, budget, travelerType, interests }
-      })
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
-    }
-
-    outputEl.innerHTML = renderSafeMarkdown(data.answer);
-    outputEl.classList.remove("hidden");
-    plotTripStops(data.stops || [], data.answer);
-
-    setStatus(
-      "tripStatus",
-      "success",
-      `Itinerary ready${data.modelUsed ? ` (${data.modelUsed})` : ""}. Verify live opening hours & traffic before travelling.`
-    );
-  } catch (error) {
-    setStatus("tripStatus", "error", error.message || "Could not reach Trip Agent.");
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// =========================================================
-// 6. Hotel Agent Logic
-// =========================================================
-function buildVerifiedHotelLinks(queryName, area) {
-  const locationPart = area && area !== "Any" ? `${area} Bengaluru` : "Bengaluru";
-  const searchQuery = queryName ? `${queryName} ${locationPart}` : `hotels in ${locationPart}`;
-  const encodedMaps = encodeURIComponent(searchQuery);
-  const encodedBooking = encodeURIComponent(queryName ? `${queryName}, Bengaluru` : `${locationPart}, India`);
-  return {
-    maps: `https://www.google.com/maps/search/${encodedMaps}`,
-    booking: `https://www.booking.com/searchresults.html?ss=${encodedBooking}`
-  };
-}
-
-function updateNeighbourhoodGuide() {
-  const area = document.getElementById("hotelArea").value;
-  const titleEl = document.getElementById("nbTitle");
-  const descEl = document.getElementById("nbDesc");
-  const linksEl = document.getElementById("nbQuickLinks");
-
-  const info = NEIGHBOURHOOD_INFO[area];
-  if (info) {
-    titleEl.textContent = info.title;
-    descEl.textContent = info.desc;
-    map.setView([info.lat, info.lng], 13);
-  } else {
-    titleEl.textContent = "Choose a neighbourhood for local area insights";
-    descEl.textContent = "Select Indiranagar, Koramangala, MG Road, Jayanagar, Whitefield, or others above to see vibe, transit tips, and instant verified search links.";
-  }
-
-  const links = buildVerifiedHotelLinks("", area);
-  linksEl.innerHTML = `
-    <a class="ext-link" href="${links.maps}" target="_blank" rel="noopener noreferrer">🗺️ Google Maps (${escapeHtml(area === "Any" ? "Bengaluru" : area)})</a>
-    <a class="ext-link" href="${links.booking}" target="_blank" rel="noopener noreferrer">🔍 Booking.com Search</a>
-  `;
-}
-
-function useHotelPreset(text) {
-  document.getElementById("hotelQuestion").value = text;
-  document.getElementById("hotelQuestion").focus();
-}
-
-function renderHotelComparisons(items) {
-  const container = document.getElementById("hotelComparisons");
-  container.innerHTML = "";
-  if (!Array.isArray(items) || !items.length) {
-    container.classList.add("hidden");
-    return;
-  }
-
-  items.forEach(item => {
-    const name = item?.name || "Recommended Option";
-    const area = item?.neighbourhood || document.getElementById("hotelArea").value || "Bengaluru";
-    const links = buildVerifiedHotelLinks(name, area);
-
-    const card = document.createElement("div");
-    card.className = "compare-card";
-    card.innerHTML = `
-      <div>
-        <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start; margin-bottom:6px;">
-          <h4>${escapeHtml(name)}</h4>
-          <span class="pill">${escapeHtml(item?.type || "Stay")}</span>
-        </div>
-        <div style="font-size:0.84rem; color:#9aa7c7; margin-bottom:6px;">📍 ${escapeHtml(area)}</div>
-        <div style="margin-bottom:8px;">
-          <span class="pill pill-warn">${escapeHtml(item?.estimatedRange || "Estimate — verify live rate")}</span>
-        </div>
-        <div style="font-size:0.85rem; color:#cbd5e1;"><strong>Best for:</strong> ${escapeHtml(item?.bestFor || "General travellers")}</div>
-        <div style="font-size:0.8rem; color:#9aa7c7; margin-top:4px;">⭐ ${escapeHtml(item?.ratingNote || "Verify live ratings on booking platform")}</div>
-      </div>
-      <div class="link-row">
-        <a class="ext-link" href="${links.maps}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-        <a class="ext-link" href="${links.booking}" target="_blank" rel="noopener noreferrer">Booking.com ↗</a>
-      </div>
-    `;
-    container.appendChild(card);
-  });
-
-  container.classList.remove("hidden");
-}
-
-async function askHotelAgent() {
-  const questionEl = document.getElementById("hotelQuestion");
-  const btn = document.getElementById("hotelSubmitBtn");
-  const outputEl = document.getElementById("hotelOutput");
-  const compEl = document.getElementById("hotelComparisons");
-
-  const area = document.getElementById("hotelArea").value;
-  const accommodationType = document.getElementById("hotelType").value;
-  const budget = document.getElementById("hotelBudget").value;
-  const guests = document.getElementById("hotelGuests").value;
-
-  let question = questionEl.value.trim();
-  if (!question) {
-    question = `Recommend and compare ${accommodationType === "All" ? "hotels, hostels, and serviced apartments" : accommodationType + " options"} in ${area === "Any" ? "suitable Bengaluru neighbourhoods" : area} for ${guests} with a ${budget} budget.`;
-    questionEl.value = question;
-  }
-
-  btn.disabled = true;
-  outputEl.classList.add("hidden");
-  compEl.classList.add("hidden");
-  setStatus("hotelStatus", "loading", "Hotel Agent is comparing neighbourhoods & stay options...", true);
-
-  try {
-    const response = await fetch("/api/agent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        agent: "hotel",
-        question,
-        options: { area, accommodationType, budget, guests }
-      })
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
-    }
-
-    renderHotelComparisons(data.comparisons || []);
-    outputEl.innerHTML = renderSafeMarkdown(data.answer);
-    outputEl.classList.remove("hidden");
-
-    setStatus(
-      "hotelStatus",
-      "success",
-      `Comparison ready${data.modelUsed ? ` (${data.modelUsed})` : ""}. Always verify live prices & availability on the linked booking pages.`
-    );
-  } catch (error) {
-    setStatus("hotelStatus", "error", error.message || "Could not reach Hotel Agent.");
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// =========================================================
-// 7. Mandi Agent Logic
-// =========================================================
-let loadedMandiRecords = [];
-
-function quickMandi(commodity, state, market = "") {
-  document.getElementById("mandiCommodity").value = commodity;
-  document.getElementById("mandiState").value = state;
-  document.getElementById("mandiMarket").value = market;
-  loadMandi();
-}
-
-function clearMandiFilters() {
-  document.getElementById("mandiCommodity").value = "";
-  document.getElementById("mandiState").value = "";
-  document.getElementById("mandiMarket").value = "";
-  loadMandi();
-}
-
-function renderMandiStats(data) {
-  const statsEl = document.getElementById("mandiStats");
-  const s = data.summary || {};
-
-  if (!data.records.length) {
-    statsEl.classList.add("hidden");
-    return;
-  }
-
-  const lowText = s.lowestMarket
-    ? `₹${s.lowestMarket.modal_price.toLocaleString("en-IN")}`
-    : "N/A";
-  const lowSub = s.lowestMarket
-    ? `${s.lowestMarket.market} (${s.lowestMarket.commodity})`
-    : "No modal prices";
-
-  const highText = s.highestMarket
-    ? `₹${s.highestMarket.modal_price.toLocaleString("en-IN")}`
-    : "N/A";
-  const highSub = s.highestMarket
-    ? `${s.highestMarket.market} (${s.highestMarket.commodity})`
-    : "No modal prices";
-
-  const avgText = s.hasPriceStats ? `₹${s.averageModalPrice.toLocaleString("en-IN")}` : "N/A";
-  const freshnessText = s.outdatedCount > 0
-    ? `${s.recentCount || 0} recent / ${s.outdatedCount} outdated`
-    : `${s.recentCount || data.records.length} recent`;
-
-  statsEl.innerHTML = `
-    <div class="stat-card">
-      <div class="stat-label">Records Matched</div>
-      <div class="stat-value">${data.records.length}</div>
-      <div class="stat-sub">Unit: ${escapeHtml(data.unit || "₹ / Quintal")}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Avg Modal Price</div>
-      <div class="stat-value">${avgText}</div>
-      <div class="stat-sub">Freshness: ${escapeHtml(freshnessText)}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Lowest Modal Market</div>
-      <div class="stat-value" style="color:#34d399;">${lowText}</div>
-      <div class="stat-sub">${escapeHtml(lowSub)}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Highest Modal Market</div>
-      <div class="stat-value" style="color:#fcd34d;">${highText}</div>
-      <div class="stat-sub">${escapeHtml(highSub)}</div>
-    </div>
-  `;
-  statsEl.classList.remove("hidden");
-}
-
-function populateMarketCompare(records) {
-  const box = document.getElementById("mandiCompareBox");
-  const selA = document.getElementById("compareMarketA");
-  const selB = document.getElementById("compareMarketB");
-
-  if (records.length < 2) {
-    box.classList.add("hidden");
-    return;
-  }
-
-  selA.innerHTML = "";
-  selB.innerHTML = "";
-
-  records.forEach((rec, idx) => {
-    const label = `${rec.market || "Market"} — ${rec.commodity || "Crop"} (₹${rec.modal_price || "?"} · ${rec.arrival_date_raw || "No date"})`;
-    const optA = new Option(label, String(idx));
-    const optB = new Option(label, String(idx));
-    selA.add(optA);
-    selB.add(optB);
-  });
-
-  selA.selectedIndex = 0;
-  selB.selectedIndex = Math.min(1, records.length - 1);
-  box.classList.remove("hidden");
-  renderMarketComparison();
-}
-
-function renderMarketComparison() {
-  const idxA = Number(document.getElementById("compareMarketA").value || 0);
-  const idxB = Number(document.getElementById("compareMarketB").value || 0);
-  const resEl = document.getElementById("compareResult");
-  const recA = loadedMandiRecords[idxA];
-  const recB = loadedMandiRecords[idxB];
-
-  if (!recA || !recB) {
-    resEl.innerHTML = "";
-    return;
-  }
-
-  const priceA = recA.modal_price_num;
-  const priceB = recB.modal_price_num;
-  if (priceA === null || priceB === null) {
-    resEl.innerHTML = `<div class="stat-label">Comparison</div><div class="stat-sub">Missing modal price for one of the selected records.</div>`;
-    return;
-  }
-
-  const diff = priceB - priceA;
-  const pct = priceA > 0 ? ((diff / priceA) * 100).toFixed(1) : "0.0";
-  const sign = diff > 0 ? "+" : "";
-  const sameCrop = (recA.commodity || "").toLowerCase() === (recB.commodity || "").toLowerCase();
-
-  resEl.innerHTML = `
-    <div class="stat-label">Modal Price Difference (B vs A)</div>
-    <div class="stat-value">${sign}₹${diff.toLocaleString("en-IN")} / q (${sign}${pct}%)</div>
-    <div class="stat-sub">${sameCrop ? `Same commodity (${escapeHtml(recA.commodity)})` : `Comparing ${escapeHtml(recA.commodity)} vs ${escapeHtml(recB.commodity)}`}</div>
-  `;
-}
-
-function renderMandiTable(records) {
-  const wrap = document.getElementById("mandiTableWrap");
-  const tbody = document.getElementById("mandiTableBody");
-  tbody.innerHTML = "";
-
-  if (!records.length) {
-    wrap.classList.add("hidden");
-    return;
-  }
-
-  records.forEach(r => {
-    const tr = document.createElement("tr");
-    const badgeClass = r.freshness === "recent"
-      ? "pill-live"
-      : (r.freshness === "outdated" ? "pill-warn" : "pill-danger");
-    const badgeText = r.freshness === "recent"
-      ? (r.age_days === 0 ? "Today" : `${r.age_days}d ago`)
-      : (r.freshness === "outdated" ? `Outdated (${r.age_days}d)` : "Date unavailable");
-
-    tr.innerHTML = `
-      <td><strong>${escapeHtml(r.commodity || "—")}</strong></td>
-      <td>${escapeHtml(r.market || "—")}</td>
-      <td>${escapeHtml([r.district, r.state].filter(Boolean).join(", ") || "—")}</td>
-      <td>${escapeHtml([r.variety, r.grade].filter(Boolean).join(" · ") || "—")}</td>
-      <td>${r.min_price_num !== null ? "₹" + r.min_price_num.toLocaleString("en-IN") : "N/A"}</td>
-      <td><strong>${r.modal_price_num !== null ? "₹" + r.modal_price_num.toLocaleString("en-IN") : "N/A"}</strong></td>
-      <td>${r.max_price_num !== null ? "₹" + r.max_price_num.toLocaleString("en-IN") : "N/A"}</td>
-      <td>${escapeHtml(r.arrival_date_raw || "Unavailable")}</td>
-      <td><span class="pill ${badgeClass}">${escapeHtml(badgeText)}</span></td>
-    `;
-    tbody.appendChild(tr);
-  });
-
-  wrap.classList.remove("hidden");
-}
-
-async function loadMandi() {
-  window.__mandiLoadedOnce = true;
-  const btn = document.getElementById("mandiFetchBtn");
-  const badge = document.getElementById("mandiLiveBadge");
-  const statsEl = document.getElementById("mandiStats");
-  const compareBox = document.getElementById("mandiCompareBox");
-  const tableWrap = document.getElementById("mandiTableWrap");
-
-  const commodity = document.getElementById("mandiCommodity").value.trim();
-  const state = document.getElementById("mandiState").value.trim();
-  const market = document.getElementById("mandiMarket").value.trim();
-
-  const params = new URLSearchParams();
-  if (commodity) params.set("commodity", commodity);
-  if (state) params.set("state", state);
-  if (market) params.set("market", market);
-  params.set("limit", "50");
-
-  btn.disabled = true;
-  statsEl.classList.add("hidden");
-  compareBox.classList.add("hidden");
-  tableWrap.classList.add("hidden");
-  setStatus("mandiStatus", "loading", "Fetching live agricultural prices from data.gov.in...", true);
-
-  try {
-    const response = await fetch(`/api/mandi?${params.toString()}`);
-    const data = await response.json();
-
-    if (!response.ok) {
-      badge.className = "pill pill-danger";
-      badge.textContent = "Error";
-      throw new Error(data.error || `Mandi request failed (HTTP ${response.status}).`);
-    }
-
-    if (!data.isLive) {
-      badge.className = "pill pill-warn";
-      badge.textContent = data.missingConfig ? "Server Config Needed" : "Unavailable";
-      setStatus("mandiStatus", "warn", data.message || "Mandi dataset is currently unavailable.");
-      return;
-    }
-
-    loadedMandiRecords = Array.isArray(data.records) ? data.records : [];
-
-    if (!loadedMandiRecords.length) {
-      badge.className = "pill pill-warn";
-      badge.textContent = "0 Matches";
-      setStatus(
-        "mandiStatus",
-        "warn",
-        data.message || "Connected to data.gov.in, but no records matched your filters. Try clearing State or Market filters."
-      );
-      return;
-    }
-
-    const outdatedCount = data.summary?.outdatedCount || 0;
-    badge.className = outdatedCount === loadedMandiRecords.length ? "pill pill-warn" : "pill pill-live";
-    badge.textContent = outdatedCount === loadedMandiRecords.length ? "Live (Outdated Dates)" : "Live Dataset";
-
-    setStatus(
-      "mandiStatus",
-      outdatedCount > 0 ? "warn" : "success",
-      `${data.message}${outdatedCount > 0 ? ` Note: ${outdatedCount} record(s) are older than 3 days.` : ""}`
-    );
-
-    renderMandiStats(data);
-    populateMarketCompare(loadedMandiRecords);
-    renderMandiTable(loadedMandiRecords);
-  } catch (error) {
-    badge.className = "pill pill-danger";
-    badge.textContent = "Connection Error";
-    setStatus("mandiStatus", "error", "Could not load mandi data: " + error.message);
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// Keyboard submit shortcuts
-document.getElementById("tripQuestion").addEventListener("keydown", e => {
-  if (e.key === "Enter") askTripAgent();
-});
-document.getElementById("hotelQuestion").addEventListener("keydown", e => {
-  if (e.key === "Enter") askHotelAgent();
-});
-["mandiCommodity", "mandiState", "mandiMarket"].forEach(id => {
-  document.getElementById(id).addEventListener("keydown", e => {
-    if (e.key === "Enter") loadMandi();
-  });
-});
-</script>
+<script src="data/bengaluru.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

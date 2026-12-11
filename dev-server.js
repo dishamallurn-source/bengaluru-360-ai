@@ -8,6 +8,19 @@ const mandiHandler = require("./api/mandi");
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon"
+};
+
 function enhanceRes(res) {
   res.status = function status(code) {
     res.statusCode = code;
@@ -34,12 +47,26 @@ const server = http.createServer(async (req, res) => {
   if (parsed.pathname === "/api/mandi") {
     return mandiHandler(req, res);
   }
-  if (parsed.pathname === "/" || parsed.pathname === "/index.html") {
-    const htmlPath = path.join(ROOT, "index.html");
-    const html = fs.readFileSync(htmlPath, "utf8");
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
+
+  let relPath = parsed.pathname === "/" ? "index.html" : parsed.pathname.replace(/^\/+/, "");
+  const safePath = path.resolve(ROOT, relPath);
+
+  // Prevent path traversal and block access to api/ or test/ or dotfiles via static handler
+  if (
+    !safePath.startsWith(ROOT + path.sep) ||
+    relPath.startsWith("api/") ||
+    relPath.startsWith("test/") ||
+    path.basename(safePath).startsWith(".")
+  ) {
+    res.statusCode = 403;
+    return res.end("Forbidden");
+  }
+
+  if (fs.existsSync(safePath) && fs.statSync(safePath).isFile()) {
+    const ext = path.extname(safePath).toLowerCase();
+    res.setHeader("Content-Type", MIME_TYPES[ext] || "application/octet-stream");
     res.statusCode = 200;
-    return res.end(html);
+    return fs.createReadStream(safePath).pipe(res);
   }
 
   res.statusCode = 404;

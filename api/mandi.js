@@ -2,8 +2,9 @@ const REQUEST_TIMEOUT_MS = 15000;
 const DEFAULT_UNIT = "₹ per Quintal (100 kg)";
 
 function cleanFilterValue(value) {
-  if (typeof value !== "string") return "";
-  return value.trim().slice(0, 80);
+  const str = Array.isArray(value) ? value[0] : value;
+  if (typeof str !== "string") return "";
+  return str.trim().slice(0, 80);
 }
 
 function parseNumber(val) {
@@ -158,8 +159,8 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed. Use GET." });
   }
 
-  const apiKey = process.env.DATA_GOV_KEY;
-  const resourceId = process.env.MANDI_RESOURCE_ID;
+  const apiKey = (process.env.DATA_GOV_KEY || "").trim();
+  const resourceId = (process.env.MANDI_RESOURCE_ID || "").trim();
 
   if (!apiKey || !resourceId) {
     const missing = [];
