@@ -1,42 +1,9 @@
+const { readJsonBody, requireAuth } = require("./_lib/auth");
+
 const PRIMARY_MODEL = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
 const FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-4-hydrogen"];
 const PER_ATTEMPT_TIMEOUT_MS = 18000;
 const TOTAL_BUDGET_MS = 45000;
-
-async function readJsonBody(req) {
-  if (Buffer.isBuffer(req.body)) {
-    const raw = req.body.toString("utf8").trim();
-    return raw ? JSON.parse(raw) : {};
-  }
-  if (req.body && typeof req.body === "object") {
-    return req.body;
-  }
-  if (typeof req.body === "string") {
-    return req.body.trim() ? JSON.parse(req.body) : {};
-  }
-  if (typeof req.on !== "function") {
-    return {};
-  }
-
-  return new Promise((resolve, reject) => {
-    let raw = "";
-    req.on("data", chunk => {
-      raw += chunk;
-      if (raw.length > 100_000) {
-        reject(new Error("Request body too large."));
-      }
-    });
-    req.on("end", () => {
-      if (!raw.trim()) return resolve({});
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(new Error("Invalid JSON request body."));
-      }
-    });
-    req.on("error", reject);
-  });
-}
 
 const LANGUAGE_NAMES = {
   en: "English",
@@ -235,6 +202,9 @@ module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed. Use POST." });
   }
+
+  const session = await requireAuth(req, res);
+  if (!session) return;
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {

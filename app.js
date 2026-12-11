@@ -645,6 +645,10 @@ async function askTripAgent() {
     });
 
     const data = await safeReadJson(response);
+    if (response.status === 401) {
+      window.location.replace("/");
+      return;
+    }
     if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
 
     currentTripState = { question, budget, duration, answer: data.answer, stops: data.stops || [], modelUsed: data.modelUsed };
@@ -868,6 +872,10 @@ async function askHotelAgent() {
     });
 
     const data = await safeReadJson(response);
+    if (response.status === 401) {
+      window.location.replace("/");
+      return;
+    }
     if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
 
     renderHotelComparisons(data.comparisons || []);
@@ -1187,6 +1195,10 @@ async function loadMandi() {
   try {
     const response = await fetch(`/api/mandi?${params.toString()}`);
     const data = await safeReadJson(response);
+    if (response.status === 401) {
+      window.location.replace("/");
+      return;
+    }
     if (!response.ok) {
       badge.className = "pill pill-danger";
       badge.textContent = "Error";
@@ -1284,7 +1296,37 @@ document.addEventListener("click", e => {
   }
 });
 
+async function initAuthSession() {
+  const badge = document.getElementById("userBadge");
+  try {
+    const resp = await fetch("/api/auth/session", { credentials: "same-origin" });
+    if (resp.status === 401) {
+      window.location.replace("/");
+      return;
+    }
+    const data = await safeReadJson(resp);
+    if (data?.authenticated && data?.user && badge) {
+      const label = data.user.fullName || data.user.email || "Signed in";
+      badge.textContent = `● ${label}`;
+      badge.title = data.user.email || "Authenticated session";
+    }
+  } catch {
+    // Keep UI stable on transient network hiccup
+  }
+}
+
+async function logoutUser() {
+  const btn = document.getElementById("logoutBtn");
+  if (btn) btn.disabled = true;
+  try {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+  } finally {
+    window.location.replace("/");
+  }
+}
+
 // Initialize Homepage & Map
+initAuthSession();
 renderFeaturedDestinations();
 selectDiscoveryVibe("morning", document.querySelector("#vibeChips .chip"));
 renderBaseMarkers("all");

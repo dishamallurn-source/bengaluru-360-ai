@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bengaluru 360 AI — Explore Bengaluru. Your Way.</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+      <div class="brand-mark" aria-hidden="true">B3</div>
+      <div>
+        <div class="brand-name">Bengaluru 360 AI</div>
+        <div class="brand-sub">Explore Bengaluru. Your Way.</div>
+      </div>
+    </a>
+
+    <nav class="nav-center" role="tablist" aria-label="Primary Workspaces">
+      <button type="button" role="tab" aria-selected="true" aria-controls="panel-trip" class="nav-tab active" data-tab="trip" onclick="switchAgent('trip')" data-i18n="tabTrip">🗺️ Trip Agent</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-hotel" class="nav-tab" data-tab="hotel" onclick="switchAgent('hotel')" data-i18n="tabHotel">🏨 Hotel Agent</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-mandi" class="nav-tab" data-tab="mandi" onclick="switchAgent('mandi')" data-i18n="tabMandi">🌾 Mandi Agent</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-intl" class="nav-tab" data-tab="intl" onclick="switchAgent('intl')" data-i18n="tabIntl">🌍 Visitor Guide</button>
+    </nav>
+
+    <div class="header-prefs" aria-label="Display Preferences">
+      <select id="uiLang" class="pref-select" aria-label="Language selector" onchange="applyLanguage()">
+        <option value="en">EN · English</option>
+        <option value="hi">HI · हिन्दी</option>
+        <option value="kn">KN · ಕನ್ನಡ</option>
+        <option value="fr">FR · Français</option>
+        <option value="es">ES · Español</option>
+        <option value="de">DE · Deutsch</option>
+      </select>
+      <select id="uiCurrency" class="pref-select" aria-label="Currency display" onchange="applyCurrency()">
+        <option value="INR">₹ INR</option>
+        <option value="USD">$ USD (est.)</option>
+        <option value="EUR">€ EUR (est.)</option>
+      </select>
+      <span id="userBadge" class="pill pill-teal" title="Authenticated session">Signed in</span>
+      <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm" onclick="logoutUser()">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="container">
+  <!-- Immersive Hero -->
+  <section class="hero-wrap" aria-label="Bengaluru 360 AI Overview">
+    <div class="hero-card">
+      <img class="hero-bg" src="assets/hero-bengaluru.jpg" alt="Twilight view of Vidhana Soudha and Cubbon Park greenery in Bengaluru">
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-pill" data-i18n="heroBadge">Tourists · Expats · International Students · Families · Local Explorers</div>
+        <h1 class="hero-title" data-i18n="heroHeadline">Explore Bengaluru. <span>Your Way.</span></h1>
+        <p class="hero-desc" data-i18n="heroSub">
+          Editorial city intelligence for discovering Bengaluru's parks, neighbourhoods, stays, and live agricultural markets — built for global visitors and locals alike.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" onclick="jumpToAgent('trip')" data-i18n="ctaTrip">Plan a Bengaluru Trip</button>
+          <button type="button" class="btn btn-teal" onclick="jumpToAgent('hotel')" data-i18n="ctaHotel">Compare Neighbourhoods & Stays</button>
+          <button type="button" class="btn btn-secondary" onclick="jumpToAgent('mandi')" data-i18n="ctaMandi">Open Mandi Intelligence</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Three Visually Distinct Core Agent Cards -->
+  <section class="agent-cards" aria-label="Core AI Agents">
+    <article class="agent-card active" data-accent="violet" id="card-trip" tabindex="0" onclick="jumpToAgent('trip')">
+      <div>
+        <div class="agent-meta">
+          <div class="agent-icon" aria-hidden="true">🗺️</div>
+          <span class="pill pill-violet">Gemini AI + Leaflet Map</span>
+        </div>
+        <h3>Trip Agent</h3>
+        <p>Day-by-day timelines, hidden gems, dietary & accessibility tailoring, estimated budgets, and verified map routes.</p>
+      </div>
+      <button type="button" class="btn btn-primary">Launch Trip Agent</button>
+    </article>
+
+    <article class="agent-card" data-accent="teal" id="card-hotel" tabindex="0" onclick="jumpToAgent('hotel')">
+      <div>
+        <div class="agent-meta">
+          <div class="agent-icon" aria-hidden="true">🏨</div>
+          <span class="pill pill-teal">Stays & Neighbourhoods</span>
+        </div>
+        <h3>Hotel Agent</h3>
+        <p>Hotels, hostels & serviced apartments compared side-by-side with pros, cons, area fit, and verified search links.</p>
+      </div>
+      <button type="button" class="btn btn-secondary">Launch Hotel Agent</button>
+    </article>
+
+    <article class="agent-card" data-accent="amber" id="card-mandi" tabindex="0" onclick="jumpToAgent('mandi')">
+      <div>
+        <div class="agent-meta">
+          <div class="agent-icon" aria-hidden="true">🌾</div>
+          <span class="pill pill-warn">data.gov.in Market Data</span>
+        </div>
+        <h3>Mandi Agent</h3>
+        <p>Market intelligence dashboard for crop prices across Karnataka & India with comparison charts and date freshness.</p>
+      </div>
+      <button type="button" class="btn btn-secondary">Launch Mandi Agent</button>
+    </article>
+  </section>
+
+  <!-- Featured Bengaluru Destinations -->
+  <section class="section-block" id="destinationsSection" aria-labelledby="destHeading">
+    <div class="section-head">
+      <div>
+        <h2 id="destHeading">Featured Bengaluru Destinations</h2>
+        <p>Curated highlights across central gardens, heritage palaces, and creative cafe corridors.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('mapSection').scrollIntoView({behavior:'smooth'})">Explore Full Map ↓</button>
+    </div>
+    <div class="dest-grid" id="featuredDestGrid"></div>
+  </section>
+
+  <!-- Interactive City Discovery Preview -->
+  <section class="section-block" id="discoverySection" aria-labelledby="discoveryHeading">
+    <div class="discovery-preview">
+      <div class="section-head" style="margin-bottom:8px;">
+        <div>
+          <h2 id="discoveryHeading">Interactive City Discovery Preview</h2>
+          <p id="discoverySubtitle">Preview curated Bengaluru trails by mood before generating your full AI itinerary.</p>
+        </div>
+        <div class="chips" style="margin:0;" id="vibeChips">
+          <button type="button" class="chip active" onclick="selectDiscoveryVibe('morning', this)">Morning Parks</button>
+          <button type="button" class="chip" onclick="selectDiscoveryVibe('cafes', this)">Cafes & Indie</button>
+          <button type="button" class="chip" onclick="selectDiscoveryVibe('family', this)">Family & Accessible</button>
+          <button type="button" class="chip" onclick="selectDiscoveryVibe('culture', this)">Palaces & Markets</button>
+        </div>
+      </div>
+      <div class="preview-grid" id="discoveryGrid"></div>
+    </div>
+  </section>
+
+  <!-- WORKSPACE 1: TRIP AGENT -->
+  <section class="panel" id="panel-trip" role="tabpanel" aria-labelledby="tripHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="tripHeading" data-i18n="tripHeading">🗺️ Trip Agent — Personalised Bengaluru Itinerary</h2>
+        <p>Build 1-day or multi-day plans with visual timelines, estimated budgets, dietary/accessibility filters, and map routes.</p>
+      </div>
+      <span class="pill pill-violet">Estimates labelled · Verify live hours</span>
+    </div>
+
+    <div class="controls-grid-4">
+      <div>
+        <label for="tripDuration">Duration</label>
+        <select id="tripDuration">
+          <option value="1 Day">1 Day</option>
+          <option value="2 Days" selected>2 Days</option>
+          <option value="3 Days">3 Days</option>
+          <option value="4+ Days">4+ Days</option>
+        </select>
+      </div>
+      <div>
+        <label for="tripBudget">Budget Tier</label>
+        <select id="tripBudget">
+          <option value="Budget (under ₹2,000/day)">Budget (&lt; ₹2,000/day est.)</option>
+          <option value="Mid-range (₹2,000–₹6,000/day)" selected>Mid-range (₹2k–₹6k/day est.)</option>
+          <option value="Premium (₹6,000+/day)">Premium (₹6,000+/day est.)</option>
+        </select>
+      </div>
+      <div>
+        <label for="tripTraveler">Traveller Profile</label>
+        <select id="tripTraveler">
+          <option value="Solo Explorer">Solo Explorer</option>
+          <option value="Family with Kids">Family with Kids</option>
+          <option value="International Visitor / Expat">International Visitor / Expat</option>
+          <option value="International Student">International Student</option>
+          <option value="Friends / Group">Friends / Group</option>
+        </select>
+      </div>
+      <div>
+        <label for="tripInterests">Primary Interests</label>
+        <select id="tripInterests">
+          <option value="Balanced Mix (attractions, parks & food)">Balanced Mix</option>
+          <option value="Parks, Heritage & Architecture">Parks & Heritage</option>
+          <option value="Specialty Cafes, Craft Coffee & Microbreweries">Cafes & Microbreweries</option>
+          <option value="Hidden Gems, Art & Local Markets">Hidden Gems & Markets</option>
+          <option value="Family Nature & Interactive Museums">Family Nature & Science</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="controls-grid-3">
+      <div>
+        <label for="tripDietary">Dietary Preference</label>
+        <select id="tripDietary">
+          <option value="No specific restriction">All / Local Classics</option>
+          <option value="Vegetarian">Vegetarian (South Indian / Darshini)</option>
+          <option value="Vegan">Vegan-Friendly</option>
+          <option value="Jain">Jain Vegetarian</option>
+          <option value="Halal-friendly">Halal-Friendly</option>
+          <option value="Gluten-free options">Gluten-Free Friendly</option>
+        </select>
+      </div>
+      <div>
+        <label for="tripAccess">Accessibility & Pace</label>
+        <select id="tripAccess">
+          <option value="Standard walking pace">Standard Pace</option>
+          <option value="Step-free / Wheelchair-accessible focus">Step-Free / Wheelchair Focus</option>
+          <option value="Stroller-friendly & kid-paced">Stroller-Friendly & Kid-Paced</option>
+          <option value="Relaxed pace with minimal commuting">Relaxed Pace / Low Transit</option>
+        </select>
+      </div>
+      <div>
+        <label for="tripSavedSelect">Saved Itineraries (Local Browser)</label>
+        <select id="tripSavedSelect" onchange="loadSavedTrip(this.value)">
+          <option value="">Load a saved itinerary...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="chips" aria-label="Trip prompt presets">
+      <button type="button" class="chip" onclick="useTripPreset('Plan a relaxed 2-day Bengaluru trip covering Cubbon Park, Lalbagh, specialty cafes in Indiranagar, and Church Street.')">2-day classic + cafes</button>
+      <button type="button" class="chip" onclick="useTripPreset('Suggest a 1-day hidden gems, filter coffee and market trail in Bengaluru for a solo budget traveller.')">1-day budget hidden gems</button>
+      <button type="button" class="chip" onclick="useTripPreset('Plan a 3-day family-friendly Bengaluru itinerary with accessible parks, science museums, and comfortable dining.')">3-day family accessible</button>
+      <button type="button" class="chip" onclick="useTripPreset('I just moved to Bengaluru as an expat. Suggest weekend cultural walks, neighbourhood cafes, and local markets.')">Expat weekend explorer</button>
+    </div>
+
+    <div class="prompt-row">
+      <input id="tripQuestion" type="text" placeholder="Describe your ideal Bengaluru trip (days, neighbourhoods, food, or pace)...">
+      <button type="button" id="tripSubmitBtn" class="btn btn-primary" onclick="askTripAgent()" data-i18n="planBtn">Generate Itinerary</button>
+    </div>
+
+    <div id="tripStatus" class="status-bar hidden" role="status" aria-live="polite"></div>
+    <div id="tripSkeleton" class="skeleton-wrap hidden" aria-hidden="true">
+      <div class="skeleton-line" style="width:45%;"></div>
+      <div class="skeleton-line" style="width:92%;"></div>
+      <div class="skeleton-line" style="width:84%;"></div>
+      <div class="skeleton-line" style="width:68%;"></div>
+    </div>
+
+    <div id="tripBudgetBar" class="budget-strip hidden"></div>
+    <div id="tripActionsBar" class="saved-trips-bar hidden">
+      <span class="pill pill-teal">Generated Itinerary Ready</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="saveCurrentTrip()">Save Locally</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCurrentTrip()">Download .md</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div id="tripResultsGrid" class="trip-results-grid hidden">
+      <div id="tripTimeline" class="timeline-box"></div>
+      <div id="tripOutput" class="ai-output"></div>
+    </div>
+
+    <div id="tripEmptyState" class="empty-state">
+      <strong>Your personalised Bengaluru itinerary will appear here</strong>
+      Choose your trip duration, dietary/accessibility preferences, or pick a preset above to generate a visual day-by-day timeline and interactive map route.
+    </div>
+  </section>
+
+  <!-- WORKSPACE 2: HOTEL AGENT -->
+  <section class="panel hidden" id="panel-hotel" role="tabpanel" aria-labelledby="hotelHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="hotelHeading" data-i18n="hotelHeading">🏨 Hotel Agent — Neighbourhoods & Stay Comparison</h2>
+        <p>Filter hotels, hostels, and serviced apartments by area & budget, compare pros/cons, and open verified search links.</p>
+      </div>
+      <span class="pill pill-warn">Estimates only · Live rates & availability never fabricated</span>
+    </div>
+
+    <div class="controls-grid-4">
+      <div>
+        <label for="hotelArea">Neighbourhood</label>
+        <select id="hotelArea" onchange="updateNeighbourhoodGuide()">
+          <option value="Any">Any Neighbourhood</option>
+          <option value="Indiranagar">Indiranagar</option>
+          <option value="Koramangala">Koramangala</option>
+          <option value="MG Road / CBD">MG Road / Central</option>
+          <option value="Jayanagar">Jayanagar</option>
+          <option value="Malleswaram">Malleswaram</option>
+          <option value="Whitefield">Whitefield</option>
+          <option value="Electronic City">Electronic City</option>
+          <option value="Hebbal / Airport Road">Hebbal / Airport Road</option>
+        </select>
+      </div>
+      <div>
+        <label for="hotelType">Accommodation Type</label>
+        <select id="hotelType">
+          <option value="All">All (Hotel / Hostel / Apt)</option>
+          <option value="Hotel">Hotel</option>
+          <option value="Hostel">Hostel / Co-living</option>
+          <option value="Serviced Apartment">Serviced Apartment</option>
+        </select>
+      </div>
+      <div>
+        <label for="hotelBudget">Estimated Nightly Budget</label>
+        <select id="hotelBudget">
+          <option value="Budget (under ₹2,500/night est.)">Budget (&lt; ₹2,500/night est.)</option>
+          <option value="Mid-range (₹2,500–₹6,000/night est.)" selected>Mid-range (₹2.5k–₹6k/night est.)</option>
+          <option value="Upscale (₹6,000+/night est.)">Upscale (₹6,000+/night est.)</option>
+        </select>
+      </div>
+      <div>
+        <label for="hotelGuests">Guests & Accessibility</label>
+        <select id="hotelGuests">
+          <option value="1 Guest, 4.0+ rating preference">1 Guest (4.0+ pref.)</option>
+          <option value="2 Guests, 4.0+ rating preference" selected>2 Guests (4.0+ pref.)</option>
+          <option value="Family / 3+ Guests, accessible rooms preferred">Family / Accessible Focus</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="neighbourhood-card" id="neighbourhoodGuide">
+      <div>
+        <div class="pill pill-teal" style="margin-bottom:8px;">Neighbourhood Suitability</div>
+        <strong id="nbTitle" style="display:block; font-size:1.02rem;">Select a Bengaluru neighbourhood to inspect transit & pros/cons</strong>
+        <p id="nbDesc" style="margin:6px 0 0; font-size:0.87rem; color:var(--text-secondary);">
+          Compare Indiranagar (cafes & metro), Koramangala (student hostels), MG Road (sightseeing), Jayanagar (families), or Whitefield (tech corridor).
+        </p>
+        <div id="nbProsCons" class="pros-cons-mini hidden"></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-start;">
+        <span id="nbTransitBadge" class="pill">Choose an area for metro/bus info</span>
+        <div id="nbQuickLinks" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="ext-link" href="https://www.google.com/maps/search/hotels+in+Bengaluru" target="_blank" rel="noopener noreferrer">🗺️ Google Maps Hotels ↗</a>
+          <a class="ext-link" href="https://www.booking.com/searchresults.html?ss=Bengaluru%2C+India" target="_blank" rel="noopener noreferrer">🔍 Booking.com Search ↗</a>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleNeighbourhoodMatrix()">Compare All 8 Neighbourhoods</button>
+      </div>
+    </div>
+    <div id="nbMatrixWrap" class="table-wrap hidden" style="margin-bottom:16px;"></div>
+
+    <div class="chips" aria-label="Hotel prompt presets">
+      <button type="button" class="chip" onclick="useHotelPreset('Compare safe, well-located hostels and budget hotels in Indiranagar or Koramangala for an international student.')">Student hostels in Indiranagar/Koramangala</button>
+      <button type="button" class="chip" onclick="useHotelPreset('Compare quiet family-friendly hotels and serviced apartments near Cubbon Park, MG Road, or Jayanagar.')">Family stays near central parks</button>
+      <button type="button" class="chip" onclick="useHotelPreset('Recommend serviced apartments for an expat work stay in Whitefield or Indiranagar with easy metro commute.')">Expat serviced apartments</button>
+    </div>
+
+    <div class="prompt-row">
+      <input id="hotelQuestion" type="text" placeholder="Ask for stay comparisons (e.g., mid-range boutique hotels near Indiranagar Metro)...">
+      <button type="button" id="hotelSubmitBtn" class="btn btn-teal" onclick="askHotelAgent()" data-i18n="hotelBtn">Compare Stays</button>
+    </div>
+
+    <div id="hotelStatus" class="status-bar hidden" role="status" aria-live="polite"></div>
+    <div id="hotelSkeleton" class="skeleton-wrap hidden" aria-hidden="true">
+      <div class="skeleton-line" style="width:55%;"></div>
+      <div class="skeleton-line" style="width:90%;"></div>
+      <div class="skeleton-line" style="width:76%;"></div>
+    </div>
+
+    <div id="hotelComparisons" class="comparison-grid hidden"></div>
+    <div id="hotelCompareTableWrap" class="table-wrap hidden"></div>
+    <div id="hotelOutput" class="ai-output hidden" style="margin-top:16px;"></div>
+
+    <div id="hotelEmptyState" class="empty-state">
+      <strong>Side-by-side stay comparisons will appear here</strong>
+      Filter by neighbourhood, type, and budget above to compare recommended options with pros, cons, estimated price bands, and verified search links.
+    </div>
+
+    <p class="disclaimer">
+      Transparency policy: Price bands are category estimates (converted only as indicative reference when USD/EUR is selected). Ratings and room availability are never fabricated — always verify live figures via the linked search buttons.
+    </p>
+  </section>
+
+  <!-- WORKSPACE 3: MANDI AGENT -->
+  <section class="panel hidden" id="panel-mandi" role="tabpanel" aria-labelledby="mandiHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="mandiHeading" data-i18n="mandiHeading">🌾 Mandi Agent — Agricultural Market Intelligence</h2>
+        <p>Inspect agricultural commodity rates from Open Government Data India (<code>data.gov.in</code>) with market comparison charts and date freshness alerts.</p>
+      </div>
+      <span class="pill" id="mandiLiveBadge">Ready to query</span>
+    </div>
+
+    <div class="controls-grid-4">
+      <div>
+        <label for="mandiCommodity">Commodity</label>
+        <input id="mandiCommodity" type="text" placeholder="e.g., Tomato, Onion, Potato, Rice">
+      </div>
+      <div>
+        <label for="mandiState">State</label>
+        <input id="mandiState" type="text" value="Karnataka" placeholder="e.g., Karnataka, Maharashtra">
+      </div>
+      <div>
+        <label for="mandiMarket">Market or District</label>
+        <input id="mandiMarket" type="text" placeholder="e.g., Bengaluru, Yeshwanthpur, Kolar">
+      </div>
+      <div style="display:flex; align-items:flex-end; gap:8px;">
+        <button type="button" id="mandiFetchBtn" class="btn btn-primary" style="flex:1;" onclick="loadMandi()" data-i18n="mandiBtn">Fetch Market Data</button>
+        <button type="button" class="btn btn-secondary" onclick="clearMandiFilters()">Reset</button>
+      </div>
+    </div>
+
+    <div class="chips" aria-label="Quick mandi presets">
+      <button type="button" class="chip" onclick="quickMandi('Tomato', 'Karnataka')">Karnataka · Tomato</button>
+      <button type="button" class="chip" onclick="quickMandi('Onion', 'Karnataka')">Karnataka · Onion</button>
+      <button type="button" class="chip" onclick="quickMandi('Potato', 'Karnataka')">Karnataka · Potato</button>
+      <button type="button" class="chip" onclick="quickMandi('', 'Karnataka', 'Bengaluru')">Bengaluru Markets</button>
+      <button type="button" class="chip" onclick="quickMandi('', '', '')">All India Latest</button>
+      <select id="mandiSort" class="pref-select" aria-label="Sort mandi records" onchange="sortAndRenderMandi()" style="margin-left:auto;">
+        <option value="default">Sort: Dataset order</option>
+        <option value="modal-asc">Modal Price: Low → High</option>
+        <option value="modal-desc">Modal Price: High → Low</option>
+      </select>
+    </div>
+
+    <div id="mandiStatus" class="status-bar hidden" role="status" aria-live="polite"></div>
+    <div id="mandiStats" class="stats-grid hidden"></div>
+
+    <div id="mandiVizGrid" class="mandi-viz-grid hidden">
+      <div class="chart-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong>Market Price Comparison (Min / Modal / Max)</strong>
+          <span class="pill" id="mandiUnitPill">₹ / Quintal (100 kg)</span>
+        </div>
+        <div id="mandiBarChart"></div>
+      </div>
+
+      <div class="chart-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong>Historical Price Trend Check</strong>
+          <span class="pill" id="mandiTrendBadge">Checking dates</span>
+        </div>
+        <div id="mandiTrendBox" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div id="mandiCommodityCards" class="commodity-cards hidden"></div>
+
+    <div id="mandiCompareBox" class="chart-card hidden" style="margin-top:14px;">
+      <strong style="display:block; margin-bottom:10px;">Two-Market Spread Calculator</strong>
+      <div class="controls-grid-3" style="margin-bottom:0;">
+        <div>
+          <label for="compareMarketA">Market A</label>
+          <select id="compareMarketA" onchange="renderMarketComparison()"></select>
+        </div>
+        <div>
+          <label for="compareMarketB">Market B</label>
+          <select id="compareMarketB" onchange="renderMarketComparison()"></select>
+        </div>
+        <div id="compareResult" class="stat-card"></div>
+      </div>
+    </div>
+
+    <div id="mandiTableWrap" class="table-wrap hidden">
+      <table>
+        <thead>
+          <tr>
+            <th>Commodity</th>
+            <th>Market</th>
+            <th>District / State</th>
+            <th>Variety / Grade</th>
+            <th>Min (₹/q)</th>
+            <th>Modal (₹/q)</th>
+            <th>Max (₹/q)</th>
+            <th>Market Date</th>
+            <th>Freshness</th>
+          </tr>
+        </thead>
+        <tbody id="mandiTableBody"></tbody>
+      </table>
+    </div>
+
+    <div id="mandiEmptyState" class="empty-state">
+      <strong>Query live government agricultural market prices</strong>
+      Click "Fetch Market Data" or pick a quick preset above to inspect commodity prices, units, arrival dates, and market spreads.
+    </div>
+
+    <p class="disclaimer">
+      Source: Open Government Data (OGD) Platform India (<code>data.gov.in</code>). Unit: Indian Rupees (₹) per Quintal (100 kg). Multi-day trend charts render only when multiple distinct <code>arrival_date</code> entries exist in the returned records.
+    </p>
+  </section>
+
+  <!-- WORKSPACE 4: INTERNATIONAL VISITOR GUIDE -->
+  <section class="panel hidden" id="panel-intl" role="tabpanel" aria-labelledby="intlHeading">
+    <div class="panel-header">
+      <div>
+        <h2 id="intlHeading" data-i18n="intlHeading">🌍 International Visitor & Practical City Guide</h2>
+        <p>Essential Bengaluru guidance for tourists, expats, international students, and families (static reference guide — verify live schedules locally).</p>
+      </div>
+      <span class="pill pill-teal" id="fxRateBadge">Currency display: INR (₹)</span>
+    </div>
+
+    <div class="intl-grid">
+      <div class="intl-card">
+        <h3>🚇 Getting Around (Metro & Airport)</h3>
+        <ul>
+          <li><strong>Namma Metro:</strong> Purple Line (Whitefield ↔ MG Road ↔ Cubbon Park ↔ Challaghatta) and Green Line (Nagasandra ↔ Malleswaram ↔ Lalbagh ↔ Silk Institute). Buy QR tickets via WhatsApp/Namma Metro or tap contactless metro cards.</li>
+          <li><strong>Airport (BLR) Bus:</strong> BMTC <em>Vayu Vajra</em> AC buses (KIA series) run regularly between Kempegowda Airport and MG Road, Indiranagar, Koramangala, Whitefield & Electronic City — check BMTC counters at Arrivals for current schedules.</li>
+          <li><strong>Cabs & Autos:</strong> Uber, Ola, and Namma Yatri are widely used; agree on meter or app fare before riding.</li>
+        </ul>
+      </div>
+
+      <div class="intl-card">
+        <h3>💳 SIM Cards, Payments & Etiquette</h3>
+        <ul>
+          <li><strong>Digital Payments (UPI):</strong> Foreign visitors from eligible countries can activate <em>UPI One World</em> wallets at airport exchange desks; international Visa/Mastercard cards work at most hotels, malls, and restaurants, while street stalls prefer UPI or small cash (₹50–₹500).</li>
+          <li><strong>Connectivity:</strong> Airtel & Jio tourist eSIM/SIM kiosks operate inside BLR International Arrivals (carry passport + visa copy).</li>
+          <li><strong>Weather:</strong> Pleasant mornings/evenings (16–28°C most of the year); pack a light rain jacket for May–October showers.</li>
+        </ul>
+      </div>
+
+      <div class="intl-card">
+        <h3>🥗 Dietary & Dining Navigation</h3>
+        <ul>
+          <li><strong>Vegetarian & Vegan:</strong> Traditional <em>darshinis</em> serve fresh idli, dosa, and filter coffee; ask for vegan (no ghee/curd) clearly as ghee is common.</li>
+          <li><strong>Jain & Allergens:</strong> Many South & North Indian kitchens across Jayanagar, Malleswaram, and Indiranagar offer Jain (no onion/garlic/root veg) meals on request.</li>
+          <li><strong>Halal & Global:</strong> Shivajinagar, Frazer Town, Koramangala, and Indiranagar offer broad Halal, Middle Eastern, East Asian, and European dining.</li>
+        </ul>
+      </div>
+
+      <div class="intl-card">
+        <h3>♿ Family & Accessibility Guidance</h3>
+        <ul>
+          <li><strong>Best Step-Free Spots:</strong> Cubbon Park paved paths, Lalbagh main promenade, UB City, Visvesvaraya Museum, and Namma Metro stations (elevators at all stations).</li>
+          <li><strong>Older Heritage Sites:</strong> Bangalore Palace, Tipu Sultan's Palace, and KR Market have steps, uneven cobbles, or dense crowds.</li>
+          <li><strong>Emergency Contacts (India):</strong> All-in-one Emergency `112`, Police `100`, Medical/Ambulance `108`.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE OPENSTREETMAP + LEAFLET MAP -->
+  <section class="panel" id="mapSection" aria-labelledby="mapHeading">
+    <div class="panel-header" style="margin-bottom:14px;">
+      <div>
+        <h2 id="mapHeading">📍 Interactive Bengaluru Map (OpenStreetMap & Leaflet)</h2>
+        <p>Filter verified landmarks by category, family suitability, or accessibility — or plot your Trip Agent itinerary stops.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="resetMapView()">Reset Map View</button>
+    </div>
+
+    <div class="chips" style="margin-top:0;" id="mapCategoryChips">
+      <button type="button" class="chip active" data-cat="all" onclick="filterMapCategory('all', this)">All Places</button>
+      <button type="button" class="chip" data-cat="park" onclick="filterMapCategory('park', this)">Parks & Nature</button>
+      <button type="button" class="chip" data-cat="heritage" onclick="filterMapCategory('heritage', this)">Heritage</button>
+      <button type="button" class="chip" data-cat="cafe" onclick="filterMapCategory('cafe', this)">Cafes & Plazas</button>
+      <button type="button" class="chip" data-cat="market" onclick="filterMapCategory('market', this)">Markets & Food</button>
+      <button type="button" class="chip" data-cat="neighbourhood" onclick="filterMapCategory('neighbourhood', this)">Neighbourhoods</button>
+      <button type="button" class="chip" data-cat="accessible" onclick="filterMapCategory('accessible', this)">♿ Step-Free Friendly</button>
+      <button type="button" class="chip" data-cat="family" onclick="filterMapCategory('family', this)">👨‍👩‍👧 Family Friendly</button>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="routeBanner" class="route-banner hidden">
+      <div>
+        <strong style="display:block; margin-bottom:6px;">🧭 Plotted Itinerary Sequence <span id="routeDistText" style="font-weight:500; font-size:0.86rem;"></span></strong>
+        <div id="routeStopsList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="fitRouteBounds()">Fit Route</button>
+        <a id="osmRouteLink" class="ext-link" href="https://www.openstreetmap.org" target="_blank" rel="noopener noreferrer">Open in OpenStreetMap ↗</a>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="clearTripRoute()">Clear Route</button>
+      </div>
+    </div>
+
+    <p class="disclaimer">
+      Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · Rendered with Leaflet. Plotted lines show suggested stop order and straight-line distance (not live traffic routing).
+    </p>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <strong>Bengaluru 360 AI</strong> · Explore Bengaluru. Your Way. · Powered by Google Gemini API, OpenStreetMap/Leaflet &amp; data.gov.in
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data/bengaluru.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

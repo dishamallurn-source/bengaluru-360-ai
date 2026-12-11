@@ -1,12 +1,33 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
+  "rewrites": [
+    {
+      "source": "/api/auth/:action",
+      "destination": "/api/auth?action=:action"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/api/dashboard"
+    },
+    {
+      "source": "/views/:path*",
+      "destination": "/api/dashboard"
+    }
+  ],
   "functions": {
     "api/agent.js": {
       "maxDuration": 60
     },
     "api/mandi.js": {
       "maxDuration": 30
+    },
+    "api/auth.js": {
+      "maxDuration": 15
+    },
+    "api/dashboard.js": {
+      "includeFiles": "views/dashboard.html",
+      "maxDuration": 15
     }
   }
 }

@@ -1,3 +1,5 @@
+const { requireAuth } = require("./_lib/auth");
+
 const PRIMARY_BASE_URL = (process.env.DATA_GOV_BASE_URL || "https://api.data.gov.in/resource").replace(/\/+$/, "");
 const REQUEST_TIMEOUT_MS = 12000;
 const DEFAULT_UNIT = "₹ per Quintal (100 kg)";
@@ -277,6 +279,9 @@ module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed. Use GET." });
   }
+
+  const session = await requireAuth(req, res);
+  if (!session) return;
 
   const apiKey = (process.env.DATA_GOV_KEY || "").trim();
   const resourceId = (process.env.MANDI_RESOURCE_ID || "").trim();
