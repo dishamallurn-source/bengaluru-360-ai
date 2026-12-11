@@ -424,9 +424,134 @@ test("mandiHandler trims env vars and handles array query parameters safely", as
     }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(requestedUrls.length, 1);
-    assert.match(requestedUrls[0], /\/resource\/9ef84268-d588-465a-a308-a864a43d0070\?/);
+    assert.match(requestedUrls[0], /^https:\/\/www\.data\.gov\.in\/backend\/dataapi\/v1\/resource\/9ef84268-d588-465a-a308-a864a43d0070\?/);
     assert.match(requestedUrls[0], /api-key=gov-key-trimmed/);
     assert.match(requestedUrls[0], /filters%5Bcommodity%5D=Tomato/);
+  } finally {
+    global.fetch = prevFetch;
+    if (prevKey === undefined) delete process.env.DATA_GOV_KEY;
+    else process.env.DATA_GOV_KEY = prevKey;
+    if (prevId === undefined) delete process.env.MANDI_RESOURCE_ID;
+    else process.env.MANDI_RESOURCE_ID = prevId;
+  }
+});
+
+test("mandiHandler falls back when primary endpoint refuses connection (ECONNREFUSED)", async () => {
+  const prevKey = process.env.DATA_GOV_KEY;
+  const prevId = process.env.MANDI_RESOURCE_ID;
+  const prevFetch = global.fetch;
+  process.env.DATA_GOV_KEY = "test-gov-key";
+  process.env.MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
+
+  const urlsTried = [];
+  global.fetch = async (url) => {
+    urlsTried.push(url);
+    if (url.startsWith("https://www.data.gov.in/")) {
+      const err = new TypeError("fetch failed");
+      err.cause = { code: "ECONNREFUSED", address: "164.100.61.198", port: 443 };
+      throw err;
+    }
+    return {
+      ok: true,
+      status: 200,
+      async text() {
+        return JSON.stringify({
+          total: 1,
+          records: [{ commodity: "Onion", state: "Karnataka", market: "Bengaluru APMC", arrival_date: formatDmy(0), modal_price: "2200" }]
+        });
+      }
+    };
+  };
+
+  try {
+    const res = createMockRes();
+    await mandiHandler({ method: "GET", query: { state: "Karnataka" } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(urlsTried.length, 2);
+    assert.match(urlsTried[0], /^https:\/\/www\.data\.gov\.in\/backend\/dataapi\/v1\/resource\//);
+    assert.match(urlsTried[1], /^https:\/\/api\.data\.gov\.in\/resource\//);
+    assert.equal(res.body.isLive, true);
+    assert.equal(res.body.records[0].market, "Bengaluru APMC");
+  } finally {
+    global.fetch = prevFetch;
+    if (prevKey === undefined) delete process.env.DATA_GOV_KEY;
+    else process.env.DATA_GOV_KEY = prevKey;
+    if (prevId === undefined) delete process.env.MANDI_RESOURCE_ID;
+    else process.env.MANDI_RESOURCE_ID = prevId;
+  }
+});
+
+test("mandiHandler returns clear 502 error when all endpoints refuse connection", async () => {
+  const prevKey = process.env.DATA_GOV_KEY;
+  const prevId = process.env.MANDI_RESOURCE_ID;
+  const prevFetch = global.fetch;
+  process.env.DATA_GOV_KEY = "test-gov-key";
+  process.env.MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
+
+  global.fetch = async () => {
+    const err = new TypeError("fetch failed");
+    err.cause = { code: "ECONNREFUSED" };
+    throw err;
+  };
+
+  try {
+    const res = createMockRes();
+    await mandiHandler({ method: "GET", query: {} }, res);
+    assert.equal(res.statusCode, 502);
+    assert.equal(res.body.isLive, false);
+    assert.deepEqual(res.body.records, []);
+    assert.match(res.body.error, /ECONNREFUSED/);
+  } finally {
+    global.fetch = prevFetch;
+    if (prevKey === undefined) delete process.env.DATA_GOV_KEY;
+    else process.env.DATA_GOV_KEY = prevKey;
+    if (prevId === undefined) delete process.env.MANDI_RESOURCE_ID;
+    else process.env.MANDI_RESOURCE_ID = prevId;
+  }
+});
+
+test("mandiHandler handles 404 unavailable dataset, 429 rate limits, and non-JSON payloads cleanly", async () => {
+  const prevKey = process.env.DATA_GOV_KEY;
+  const prevId = process.env.MANDI_RESOURCE_ID;
+  const prevFetch = global.fetch;
+  process.env.DATA_GOV_KEY = "test-gov-key";
+  process.env.MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
+
+  try {
+    // 404 resource does not exist
+    global.fetch = async () => ({
+      ok: false,
+      status: 404,
+      async text() { return JSON.stringify({ error: "The API for this resource does not exist." }); }
+    });
+    const res404 = createMockRes();
+    await mandiHandler({ method: "GET", query: {} }, res404);
+    assert.equal(res404.statusCode, 404);
+    assert.equal(res404.body.isLive, false);
+    assert.match(res404.body.error, /unavailable or does not exist/i);
+
+    // 429 rate limit
+    global.fetch = async () => ({
+      ok: false,
+      status: 429,
+      async text() { return JSON.stringify({ message: "Too many requests" }); }
+    });
+    const res429 = createMockRes();
+    await mandiHandler({ method: "GET", query: {} }, res429);
+    assert.equal(res429.statusCode, 429);
+    assert.match(res429.body.error, /rate limit/i);
+
+    // Invalid non-JSON HTML error page
+    global.fetch = async () => ({
+      ok: true,
+      status: 200,
+      async text() { return "<html><body>Gateway HTML</body></html>"; }
+    });
+    const resHtml = createMockRes();
+    await mandiHandler({ method: "GET", query: {} }, resHtml);
+    assert.equal(resHtml.statusCode, 502);
+    assert.equal(resHtml.body.isLive, false);
+    assert.match(resHtml.body.error, /non-JSON/i);
   } finally {
     global.fetch = prevFetch;
     if (prevKey === undefined) delete process.env.DATA_GOV_KEY;
