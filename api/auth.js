@@ -1,5 +1,6 @@
 const {
   getSupabaseConfig,
+  logMissingSupabaseConfig,
   readJsonBody,
   parseCookies,
   setSessionCookies,
@@ -16,7 +17,15 @@ function isValidEmail(email) {
 function getAction(req) {
   const qAction = Array.isArray(req.query?.action) ? req.query.action[0] : req.query?.action;
   if (qAction) return String(qAction).trim().toLowerCase();
-  const urlPath = String(req.url || "").split("?")[0];
+  const rawUrl = String(req.url || "");
+  try {
+    const parsed = new URL(rawUrl, "http://localhost");
+    const urlAction = parsed.searchParams.get("action");
+    if (urlAction) return urlAction.trim().toLowerCase();
+  } catch {
+    // Fallback to pathname match
+  }
+  const urlPath = rawUrl.split("?")[0];
   const m = urlPath.match(/\/api\/auth\/([a-z-]+)$/i);
   return m ? m[1].toLowerCase() : "";
 }
@@ -37,7 +46,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   const action = getAction(req);
-  const { configured } = getSupabaseConfig();
+  const config = getSupabaseConfig();
 
   if (action === "session") {
     if (req.method !== "GET") {
@@ -45,10 +54,12 @@ module.exports = async function handler(req, res) {
     }
     const session = await validateSession(req, res);
     if (session.missingConfig) {
+      const missingLabel = (session.missingVars || ["SUPABASE_URL", "SUPABASE_ANON_KEY"]).join(" and ");
       return res.status(503).json({
         authenticated: false,
         missingConfig: true,
-        error: "Supabase Auth is not configured on the server (missing SUPABASE_URL or SUPABASE_ANON_KEY)."
+        missingVars: session.missingVars,
+        error: `Supabase Auth is not configured on the server (missing ${missingLabel}).`
       });
     }
     if (!session.authenticated) {
@@ -57,10 +68,12 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ authenticated: true, user: session.user });
   }
 
-  if (!configured) {
+  if (!config.configured) {
+    logMissingSupabaseConfig(`auth:${action || "unknown"}`, config);
     return res.status(503).json({
-      error: "Supabase Auth is not configured on the server (missing SUPABASE_URL or SUPABASE_ANON_KEY).",
-      missingConfig: true
+      error: `Supabase Auth is not configured on the server (missing ${config.missingVars.join(" and ")}).`,
+      missingConfig: true,
+      missingVars: config.missingVars
     });
   }
 

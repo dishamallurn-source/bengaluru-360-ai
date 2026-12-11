@@ -79,19 +79,58 @@ const AUTH_HEADERS = { cookie: "b360_access_token=valid-jwt-token" };
 // =========================================================
 // Auth & Protected Route Tests
 // =========================================================
-test("authHandler reports 503 when Supabase env vars are missing", async () => {
+test("authHandler reports 503 with missingVars and logs presence booleans only (never secret values)", async () => {
   const prevUrl = process.env.SUPABASE_URL;
   const prevAnon = process.env.SUPABASE_ANON_KEY;
+  const prevErr = console.error;
+  delete process.env.SUPABASE_URL;
+  process.env.SUPABASE_ANON_KEY = "super-secret-anon-value-do-not-log";
+
+  const logged = [];
+  console.error = (...args) => logged.push(args.join(" "));
+
+  try {
+    const res = createMockRes();
+    await authHandler({ method: "GET", url: "/api/auth?action=session" }, res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.body.missingConfig, true);
+    assert.deepEqual(res.body.missingVars, ["SUPABASE_URL"]);
+    assert.match(res.body.error, /missing SUPABASE_URL/);
+    assert.equal(logged.length, 1);
+    assert.match(logged[0], /"SUPABASE_URL":false/);
+    assert.match(logged[0], /"SUPABASE_ANON_KEY":true/);
+    assert.equal(logged[0].includes("super-secret-anon-value-do-not-log"), false);
+  } finally {
+    console.error = prevErr;
+    if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
+    if (prevAnon === undefined) delete process.env.SUPABASE_ANON_KEY;
+    else process.env.SUPABASE_ANON_KEY = prevAnon;
+  }
+});
+
+test("authHandler accepts NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY via Vercel rewrite query", async () => {
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevAnon = process.env.SUPABASE_ANON_KEY;
+  const prevPubUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevPubAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_ANON_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://mockproj.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "mock-public-anon";
 
-  const res = createMockRes();
-  await authHandler({ method: "GET", url: "/api/auth/session", query: { action: "session" } }, res);
-  assert.equal(res.statusCode, 503);
-  assert.equal(res.body.missingConfig, true);
-
-  if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
-  if (prevAnon !== undefined) process.env.SUPABASE_ANON_KEY = prevAnon;
+  try {
+    const res = createMockRes();
+    await authHandler({ method: "GET", url: "/api/auth?action=session", headers: {} }, res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.authenticated, false);
+  } finally {
+    if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
+    if (prevAnon !== undefined) process.env.SUPABASE_ANON_KEY = prevAnon;
+    if (prevPubUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = prevPubUrl;
+    if (prevPubAnon === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevPubAnon;
+  }
 });
 
 test("authHandler login sets HttpOnly cookies and returns /dashboard redirect", withSupabaseEnv(async () => {

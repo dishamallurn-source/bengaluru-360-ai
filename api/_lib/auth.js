@@ -1,9 +1,43 @@
 const AUTH_TIMEOUT_MS = 10000;
 
 function getSupabaseConfig() {
-  const url = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
-  const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "").trim();
-  return { url, anonKey, configured: Boolean(url && anonKey) };
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ""
+  ).trim().replace(/\/+$/, "");
+
+  const anonKey = (
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    ""
+  ).trim();
+
+  const missingVars = [];
+  if (!url) missingVars.push("SUPABASE_URL");
+  if (!anonKey) missingVars.push("SUPABASE_ANON_KEY");
+
+  return {
+    url,
+    anonKey,
+    configured: Boolean(url && anonKey),
+    missingVars,
+    presence: {
+      SUPABASE_URL: Boolean((process.env.SUPABASE_URL || "").trim()),
+      NEXT_PUBLIC_SUPABASE_URL: Boolean((process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim()),
+      SUPABASE_ANON_KEY: Boolean((process.env.SUPABASE_ANON_KEY || "").trim()),
+      SUPABASE_PUBLISHABLE_KEY: Boolean((process.env.SUPABASE_PUBLISHABLE_KEY || "").trim()),
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: Boolean((process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim()),
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: Boolean((process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "").trim()),
+      vercelEnv: process.env.VERCEL_ENV || "local"
+    }
+  };
+}
+
+function logMissingSupabaseConfig(context, config) {
+  console.error(`Supabase auth config missing (${context}):`, JSON.stringify(config.presence));
 }
 
 async function readJsonBody(req) {
@@ -150,9 +184,15 @@ async function supabaseAuthRequest(path, { method = "GET", body = null, accessTo
 }
 
 async function validateSession(req, res) {
-  const { configured } = getSupabaseConfig();
-  if (!configured) {
-    return { authenticated: false, missingConfig: true, user: null };
+  const config = getSupabaseConfig();
+  if (!config.configured) {
+    logMissingSupabaseConfig("validateSession", config);
+    return {
+      authenticated: false,
+      missingConfig: true,
+      missingVars: config.missingVars,
+      user: null
+    };
   }
 
   const cookies = parseCookies(req);
@@ -204,9 +244,11 @@ async function validateSession(req, res) {
 async function requireAuth(req, res) {
   const session = await validateSession(req, res);
   if (session.missingConfig) {
+    const missingLabel = (session.missingVars || ["SUPABASE_URL", "SUPABASE_ANON_KEY"]).join(" and ");
     res.status(503).json({
-      error: "Authentication service is not configured on the server (missing SUPABASE_URL or SUPABASE_ANON_KEY).",
-      missingConfig: true
+      error: `Authentication service is not configured on the server (missing ${missingLabel}).`,
+      missingConfig: true,
+      missingVars: session.missingVars
     });
     return null;
   }
@@ -222,6 +264,7 @@ async function requireAuth(req, res) {
 
 module.exports = {
   getSupabaseConfig,
+  logMissingSupabaseConfig,
   readJsonBody,
   parseCookies,
   setSessionCookies,
