@@ -424,7 +424,7 @@ test("mandiHandler trims env vars and handles array query parameters safely", as
     }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(requestedUrls.length, 1);
-    assert.match(requestedUrls[0], /^https:\/\/www\.data\.gov\.in\/backend\/dataapi\/v1\/resource\/9ef84268-d588-465a-a308-a864a43d0070\?/);
+    assert.match(requestedUrls[0], /^https:\/\/api\.data\.gov\.in\/resource\/9ef84268-d588-465a-a308-a864a43d0070\?/);
     assert.match(requestedUrls[0], /api-key=gov-key-trimmed/);
     assert.match(requestedUrls[0], /filters%5Bcommodity%5D=Tomato/);
   } finally {
@@ -436,7 +436,7 @@ test("mandiHandler trims env vars and handles array query parameters safely", as
   }
 });
 
-test("mandiHandler falls back when primary endpoint refuses connection (ECONNREFUSED)", async () => {
+test("mandiHandler broadens search with state filter for Bengaluru substring matching", async () => {
   const prevKey = process.env.DATA_GOV_KEY;
   const prevId = process.env.MANDI_RESOURCE_ID;
   const prevFetch = global.fetch;
@@ -446,18 +446,25 @@ test("mandiHandler falls back when primary endpoint refuses connection (ECONNREF
   const urlsTried = [];
   global.fetch = async (url) => {
     urlsTried.push(url);
-    if (url.startsWith("https://www.data.gov.in/")) {
-      const err = new TypeError("fetch failed");
-      err.cause = { code: "ECONNREFUSED", address: "164.100.61.198", port: 443 };
-      throw err;
+    if (urlsTried.length === 1) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => "application/json" },
+        async text() { return JSON.stringify({ total: 0, records: [] }); }
+      };
     }
     return {
       ok: true,
       status: 200,
+      headers: { get: () => "application/json" },
       async text() {
         return JSON.stringify({
-          total: 1,
-          records: [{ commodity: "Onion", state: "Karnataka", market: "Bengaluru APMC", arrival_date: formatDmy(0), modal_price: "2200" }]
+          total: 2,
+          records: [
+            { commodity: "Onion", state: "Karnataka", market: "Bengaluru APMC", district: "Bengaluru", arrival_date: formatDmy(0), modal_price: "2200" },
+            { commodity: "Onion", state: "Karnataka", market: "Kolar APMC", district: "Kolar", arrival_date: formatDmy(0), modal_price: "1900" }
+          ]
         });
       }
     };
@@ -465,12 +472,15 @@ test("mandiHandler falls back when primary endpoint refuses connection (ECONNREF
 
   try {
     const res = createMockRes();
-    await mandiHandler({ method: "GET", query: { state: "Karnataka" } }, res);
+    await mandiHandler({ method: "GET", query: { state: "Karnataka", market: "Bengaluru" } }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(urlsTried.length, 2);
-    assert.match(urlsTried[0], /^https:\/\/www\.data\.gov\.in\/backend\/dataapi\/v1\/resource\//);
-    assert.match(urlsTried[1], /^https:\/\/api\.data\.gov\.in\/resource\//);
+    assert.match(urlsTried[0], /^https:\/\/api\.data\.gov\.in\/resource\//);
+    assert.match(urlsTried[1], /filters%5Bstate%5D=Karnataka/);
+    assert.match(urlsTried[1], /limit=500/);
     assert.equal(res.body.isLive, true);
+    assert.equal(res.body.usedFallbackSearch, true);
+    assert.equal(res.body.records.length, 1);
     assert.equal(res.body.records[0].market, "Bengaluru APMC");
   } finally {
     global.fetch = prevFetch;
@@ -481,11 +491,11 @@ test("mandiHandler falls back when primary endpoint refuses connection (ECONNREF
   }
 });
 
-test("mandiHandler returns clear 502 error when all endpoints refuse connection", async () => {
+test("mandiHandler returns clear 502 error on ECONNREFUSED without exposing keys", async () => {
   const prevKey = process.env.DATA_GOV_KEY;
   const prevId = process.env.MANDI_RESOURCE_ID;
   const prevFetch = global.fetch;
-  process.env.DATA_GOV_KEY = "test-gov-key";
+  process.env.DATA_GOV_KEY = "secret-gov-key-999";
   process.env.MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
 
   global.fetch = async () => {
@@ -501,6 +511,7 @@ test("mandiHandler returns clear 502 error when all endpoints refuse connection"
     assert.equal(res.body.isLive, false);
     assert.deepEqual(res.body.records, []);
     assert.match(res.body.error, /ECONNREFUSED/);
+    assert.equal(JSON.stringify(res.body).includes("secret-gov-key-999"), false);
   } finally {
     global.fetch = prevFetch;
     if (prevKey === undefined) delete process.env.DATA_GOV_KEY;
@@ -510,18 +521,58 @@ test("mandiHandler returns clear 502 error when all endpoints refuse connection"
   }
 });
 
-test("mandiHandler handles 404 unavailable dataset, 429 rate limits, and non-JSON payloads cleanly", async () => {
+test("mandiHandler handles HTTP 403 HTML/WAF blocks, 403/401 JSON auth errors, 404, 429, and 200 non-JSON safely", async () => {
   const prevKey = process.env.DATA_GOV_KEY;
   const prevId = process.env.MANDI_RESOURCE_ID;
   const prevFetch = global.fetch;
-  process.env.DATA_GOV_KEY = "test-gov-key";
+  process.env.DATA_GOV_KEY = "secret-gov-key-999";
   process.env.MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
 
   try {
+    // 403 non-JSON HTML WAF block
+    global.fetch = async () => ({
+      ok: false,
+      status: 403,
+      headers: { get: () => "text/html; charset=utf-8" },
+      async text() { return "<html><title>Access Denied</title><body>Forbidden api-key=secret-gov-key-999</body></html>"; }
+    });
+    const res403Html = createMockRes();
+    await mandiHandler({ method: "GET", query: {} }, res403Html);
+    assert.equal(res403Html.statusCode, 502);
+    assert.equal(res403Html.body.isLive, false);
+    assert.match(res403Html.body.error, /HTTP 403/);
+    assert.match(res403Html.body.error, /text\/html/);
+    assert.equal(JSON.stringify(res403Html.body).includes("secret-gov-key-999"), false);
+
+    // 403 JSON auth error
+    global.fetch = async () => ({
+      ok: false,
+      status: 403,
+      headers: { get: () => "application/json" },
+      async text() { return JSON.stringify({ error: "Invalid API key" }); }
+    });
+    const res403Json = createMockRes();
+    await mandiHandler({ method: "GET", query: {} }, res403Json);
+    assert.equal(res403Json.statusCode, 502);
+    assert.match(res403Json.body.error, /rejected authentication/i);
+
+    // 401 unauthorized
+    global.fetch = async () => ({
+      ok: false,
+      status: 401,
+      headers: { get: () => "application/json" },
+      async text() { return JSON.stringify({ error: "Unauthorized" }); }
+    });
+    const res401 = createMockRes();
+    await mandiHandler({ method: "GET", query: {} }, res401);
+    assert.equal(res401.statusCode, 502);
+    assert.match(res401.body.error, /rejected authentication/i);
+
     // 404 resource does not exist
     global.fetch = async () => ({
       ok: false,
       status: 404,
+      headers: { get: () => "application/json" },
       async text() { return JSON.stringify({ error: "The API for this resource does not exist." }); }
     });
     const res404 = createMockRes();
@@ -534,6 +585,7 @@ test("mandiHandler handles 404 unavailable dataset, 429 rate limits, and non-JSO
     global.fetch = async () => ({
       ok: false,
       status: 429,
+      headers: { get: () => "application/json" },
       async text() { return JSON.stringify({ message: "Too many requests" }); }
     });
     const res429 = createMockRes();
@@ -541,10 +593,11 @@ test("mandiHandler handles 404 unavailable dataset, 429 rate limits, and non-JSO
     assert.equal(res429.statusCode, 429);
     assert.match(res429.body.error, /rate limit/i);
 
-    // Invalid non-JSON HTML error page
+    // 200 Invalid non-JSON HTML error page
     global.fetch = async () => ({
       ok: true,
       status: 200,
+      headers: { get: () => "text/html" },
       async text() { return "<html><body>Gateway HTML</body></html>"; }
     });
     const resHtml = createMockRes();

@@ -1,5 +1,4 @@
-const PRIMARY_BASE_URL = (process.env.DATA_GOV_BASE_URL || "https://www.data.gov.in/backend/dataapi/v1/resource").replace(/\/+$/, "");
-const FALLBACK_BASE_URLS = ["https://api.data.gov.in/resource"];
+const PRIMARY_BASE_URL = (process.env.DATA_GOV_BASE_URL || "https://api.data.gov.in/resource").replace(/\/+$/, "");
 const REQUEST_TIMEOUT_MS = 12000;
 const DEFAULT_UNIT = "₹ per Quintal (100 kg)";
 
@@ -123,22 +122,23 @@ function isTimeoutError(error) {
   return error?.name === "TimeoutError" || error?.name === "AbortError";
 }
 
-function classifyUpstreamFailure(status, data, parseFailed) {
-  if (parseFailed) {
-    return {
-      httpStatus: 502,
-      retryable: status >= 500,
-      message: `Government dataset returned an invalid non-JSON response (HTTP ${status}).`
-    };
-  }
+function sanitizeExcerpt(rawText) {
+  if (!rawText || typeof rawText !== "string") return "";
+  return rawText
+    .replace(/<[^>]*>/g, " ")
+    .replace(/(api[-_]?key|token|cookie|authorization|secret)\s*[:=]\s*[^\s&;,"']+/gi, "$1=[REDACTED]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+}
 
+function classifyUpstreamFailure(status, data, parseFailed, contentType) {
   const rawMsg = String(data?.message || data?.error || "").trim();
   const lower = rawMsg.toLowerCase();
 
   if (status === 429 || lower.includes("rate limit") || lower.includes("too many requests")) {
     return {
       httpStatus: 429,
-      retryable: false,
       message: "Government dataset rate limit reached (data.gov.in). Please wait a moment and try again."
     };
   }
@@ -146,23 +146,40 @@ function classifyUpstreamFailure(status, data, parseFailed) {
   if (status === 404 || lower.includes("does not exist") || lower.includes("not found")) {
     return {
       httpStatus: 404,
-      retryable: false,
       message: "The requested government dataset resource is unavailable or does not exist on data.gov.in."
     };
   }
 
-  if (status === 400 || status === 401 || status === 403 || lower.includes("authorization") || lower.includes("api key") || lower.includes("invalid key")) {
+  if (status === 401 || status === 403) {
+    if (parseFailed) {
+      return {
+        httpStatus: 502,
+        message: `Government dataset access was blocked (HTTP ${status}, ${contentType || "non-JSON"}). Verify DATA_GOV_KEY and whether the host restricts cloud IPs.`
+      };
+    }
     return {
       httpStatus: 502,
-      retryable: false,
+      message: `Government dataset rejected authentication (${rawMsg || `HTTP ${status}`}). Check DATA_GOV_KEY in server environment variables.`
+    };
+  }
+
+  if (status === 400 || lower.includes("authorization") || lower.includes("api key") || lower.includes("invalid key")) {
+    return {
+      httpStatus: 502,
       message: `Government dataset rejected the request (${rawMsg || `HTTP ${status}`}). Check DATA_GOV_KEY and MANDI_RESOURCE_ID.`
+    };
+  }
+
+  if (parseFailed) {
+    return {
+      httpStatus: 502,
+      message: `Government dataset returned an invalid non-JSON response (HTTP ${status}, ${contentType || "unknown"}).`
     };
   }
 
   if (status >= 500 || data?.status === "error") {
     return {
       httpStatus: 502,
-      retryable: true,
       message: rawMsg
         ? `Government dataset server error (${status}): ${rawMsg}`
         : `Government dataset request failed (HTTP ${status}).`
@@ -172,7 +189,6 @@ function classifyUpstreamFailure(status, data, parseFailed) {
   if (!data || typeof data !== "object" || (data.records !== undefined && !Array.isArray(data.records))) {
     return {
       httpStatus: 502,
-      retryable: false,
       message: "Government dataset returned an unexpected payload format."
     };
   }
@@ -180,8 +196,8 @@ function classifyUpstreamFailure(status, data, parseFailed) {
   return null;
 }
 
-async function fetchFromBase(baseUrl, resourceId, apiKey, params) {
-  const url = new URL(`${baseUrl}/${encodeURIComponent(resourceId)}`);
+async function fetchFromOfficialEndpoint(resourceId, apiKey, params) {
+  const url = new URL(`${PRIMARY_BASE_URL}/${encodeURIComponent(resourceId)}`);
   url.searchParams.set("api-key", apiKey);
   url.searchParams.set("format", "json");
   url.searchParams.set("limit", String(params.limit));
@@ -192,68 +208,62 @@ async function fetchFromBase(baseUrl, resourceId, apiKey, params) {
   if (params.market) url.searchParams.set("filters[market]", params.market);
   if (params.district) url.searchParams.set("filters[district]", params.district);
 
-  const response = await fetch(url.toString(), {
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-  });
+  try {
+    const response = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    });
 
-  const rawText = await response.text();
-  let data = null;
-  let parseFailed = false;
-  if (rawText) {
-    try {
-      data = JSON.parse(rawText);
-    } catch {
+    const contentType = response.headers?.get?.("content-type") || "unknown";
+    const rawText = await response.text();
+    let data = null;
+    let parseFailed = false;
+
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        parseFailed = true;
+      }
+    } else {
       parseFailed = true;
     }
-  } else {
-    parseFailed = true;
-  }
 
-  return { response, data, parseFailed };
-}
-
-async function fetchDatasetWithFallback(resourceId, apiKey, params) {
-  const endpoints = [PRIMARY_BASE_URL, ...FALLBACK_BASE_URLS.filter(u => u !== PRIMARY_BASE_URL)];
-  let lastError = null;
-
-  for (let i = 0; i < endpoints.length; i++) {
-    const baseUrl = endpoints[i];
-    try {
-      const { response, data, parseFailed } = await fetchFromBase(baseUrl, resourceId, apiKey, params);
-      const failure = classifyUpstreamFailure(response.status, data, parseFailed);
-
-      if (!failure) {
-        return { ok: true, data, endpointUsed: baseUrl };
-      }
-
-      console.error(`Mandi API error (${baseUrl}, HTTP ${response.status}):`, failure.message);
-      lastError = failure;
-      if (!failure.retryable) {
-        return { ok: false, failure };
-      }
-    } catch (error) {
-      const code = error?.cause?.code || error?.code || error?.name || "FETCH_ERROR";
-      console.error(`Mandi network error (${baseUrl}):`, code);
-
-      if (isTimeoutError(error)) {
-        lastError = {
-          httpStatus: 504,
-          message: "Government dataset (data.gov.in) timed out before responding. Please retry in a moment."
-        };
-      } else {
-        lastError = {
-          httpStatus: 502,
-          message: `Could not connect to government dataset server (${code}).`
-        };
-      }
+    const failure = classifyUpstreamFailure(response.status, data, parseFailed, contentType);
+    if (!failure) {
+      return { ok: true, data };
     }
-  }
 
-  return {
-    ok: false,
-    failure: lastError || { httpStatus: 502, message: "Could not connect to the government dataset." }
-  };
+    const excerpt = parseFailed ? sanitizeExcerpt(rawText) : "";
+    console.error(
+      `Mandi API error (${PRIMARY_BASE_URL}, HTTP ${response.status}, content-type=${contentType}):`,
+      failure.message,
+      excerpt ? `excerpt="${excerpt}"` : ""
+    );
+
+    return { ok: false, failure };
+  } catch (error) {
+    const code = error?.cause?.code || error?.code || error?.name || "FETCH_ERROR";
+    console.error(`Mandi network error (${PRIMARY_BASE_URL}):`, code);
+
+    if (isTimeoutError(error)) {
+      return {
+        ok: false,
+        failure: {
+          httpStatus: 504,
+          message: "Government dataset (api.data.gov.in) timed out before responding. Please retry in a moment."
+        }
+      };
+    }
+
+    return {
+      ok: false,
+      failure: {
+        httpStatus: 502,
+        message: `Could not connect to official government API (${code}). This can occur if api.data.gov.in refuses connections from non-Indian or cloud IPs.`
+      }
+    };
+  }
 }
 
 function matchesSubstring(recordValue, filterValue) {
@@ -298,7 +308,7 @@ module.exports = async function handler(req, res) {
   const parsedOffset = Number.parseInt(query.offset, 10);
   const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0;
 
-  const primaryResult = await fetchDatasetWithFallback(resourceId, apiKey, {
+  const primaryResult = await fetchFromOfficialEndpoint(resourceId, apiKey, {
     commodity,
     state,
     market,
@@ -316,7 +326,7 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  let data = primaryResult.data;
+  const data = primaryResult.data;
   let rawRecords = Array.isArray(data.records) ? data.records : [];
   let usedFallbackSearch = false;
 
@@ -324,7 +334,7 @@ module.exports = async function handler(req, res) {
   // If exact filters returned 0 rows, broaden the query (keeping state if provided) and match substrings.
   if (!rawRecords.length && (commodity || state || market || district)) {
     usedFallbackSearch = true;
-    const broader = await fetchDatasetWithFallback(resourceId, apiKey, {
+    const broader = await fetchFromOfficialEndpoint(resourceId, apiKey, {
       commodity: "",
       state,
       market: "",
