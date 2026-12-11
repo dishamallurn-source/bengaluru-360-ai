@@ -1,232 +1,312 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bengaluru 360 AI – One Agent, All Tasks</title>
-<style>
-:root{--bg:#f6f4ff;--fg:#17142b;--mut:#625e80;--card:rgba(255,255,255,.75);--bd:rgba(90,70,200,.15);--ac:#6d4aff;--ac2:#ff7a45;--ok:#12a36b;--bad:#e5484d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0b1f;--fg:#f1eeff;--mut:#a9a4cc;--card:rgba(255,255,255,.06);--bd:rgba(255,255,255,.12);--ac:#8b6bff;--ac2:#ff8a5c}}
-:root[data-theme="dark"]{--bg:#0d0b1f;--fg:#f1eeff;--mut:#a9a4cc;--card:rgba(255,255,255,.06);--bd:rgba(255,255,255,.12);--ac:#8b6bff;--ac2:#ff8a5c}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;overflow-x:hidden}
-.blob{position:fixed;width:46vmax;height:46vmax;border-radius:50%;filter:blur(90px);opacity:.35;z-index:0;pointer-events:none;animation:fl 14s ease-in-out infinite alternate}
-.b1{background:var(--ac);top:-15vmax;left:-10vmax}.b2{background:var(--ac2);bottom:-18vmax;right:-12vmax;animation-delay:-6s}
-@keyframes fl{to{transform:translate(6vmax,4vmax) scale(1.1)}}
-.wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:0 18px 60px}
-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.logo{font-weight:800;font-size:1.2rem;letter-spacing:-.02em}.logo span{color:var(--ac)}
-button{font:inherit;cursor:pointer;border:0;color:inherit}
-.btn{background:var(--card);border:1px solid var(--bd);padding:8px 14px;border-radius:999px;backdrop-filter:blur(10px)}
-.hero{text-align:center;padding:36px 0 22px}
-.pill{display:inline-block;font-size:.8rem;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--bd);color:var(--mut)}
-h1{font-size:clamp(2.2rem,7vw,4.2rem);line-height:1.05;letter-spacing:-.03em;margin:16px 0 10px}
-.grad{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mut);max-width:620px;margin:0 auto 26px;font-size:1.05rem}
-.ask{display:flex;gap:8px;max-width:720px;margin:0 auto;padding:8px;border-radius:20px;background:var(--card);border:1px solid var(--bd);backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(109,74,255,.18)}
-.ask input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--fg);font:inherit;padding:12px 14px;font-size:1rem}
-.go{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:12px 22px;border-radius:14px;font-weight:700}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
-.chip{background:var(--card);border:1px solid var(--bd);padding:6px 12px;border-radius:999px;font-size:.85rem;color:var(--mut)}
-.chip:hover{color:var(--fg);border-color:var(--ac)}
-.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:30px 0}
-.ag{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:20px;text-align:left;backdrop-filter:blur(10px);transition:.2s}
-.ag:hover{transform:translateY(-4px);border-color:var(--ac)}.ag .ic{font-size:1.9rem}.ag h3{margin:8px 0 4px}.ag p{margin:0;color:var(--mut);font-size:.92rem}
-#out{margin-top:10px}
-.trace{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.step{padding:6px 12px;border-radius:999px;font-size:.82rem;background:var(--card);border:1px solid var(--bd);animation:pop .35s both}
-.step.on{border-color:var(--ok);color:var(--ok)}
-@keyframes pop{from{opacity:0;transform:scale(.9)}}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:20px;margin-bottom:14px;backdrop-filter:blur(10px)}
-.card h2{margin:0 0 4px;font-size:1.35rem}.mut{color:var(--mut);font-size:.9rem}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
-.stat{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px}.stat b{display:block;font-size:1.3rem}
-.tl{border-left:2px solid var(--bd);margin:10px 0 0 8px;padding-left:18px}
-.ti{position:relative;padding:8px 0 14px}.ti::before{content:"";position:absolute;left:-25px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--ac)}
-.ti .tm{font-size:.8rem;color:var(--ac);font-weight:700}.ti .cs{float:right;color:var(--mut);font-size:.85rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.hc{background:var(--bg);border:1px solid var(--bd);border-radius:16px;padding:16px}.hc.win{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
-.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--ac);color:#fff;margin-bottom:8px}
-.big{font-size:1.5rem;font-weight:800}.up{color:var(--ok)}.dn{color:var(--bad)}
-.note{font-size:.8rem;color:var(--mut);margin-top:10px}
-footer{text-align:center;color:var(--mut);font-size:.85rem;padding:30px 0 0}
-#adm{position:fixed;inset:0;background:rgba(5,3,20,.6);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
-#adm.show{display:flex}.panel{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:22px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
-.panel h3{margin:14px 0 8px}.panel input{width:100%;padding:10px;margin:4px 0;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sv{background:var(--ac);color:#fff;padding:10px 16px;border-radius:10px;margin-top:6px;font-weight:600}
-</style>
-</head>
-<body>
-<div class="blob b1"></div><div class="blob b2"></div>
-<div class="wrap">
-<nav><div class="logo">Bengaluru <span>360 AI</span></div><button class="btn" id="admBtn">⚙ Admin</button></nav>
-<section class="hero">
-<span class="pill">✨ Open Agentic Web App · runs 100% in your browser</span>
-<h1>Bengaluru <span class="grad">360 AI</span><br>One Agent, All Tasks</h1>
-<p class="sub">Don’t browse – just ask. The agent listens, thinks, picks the right specialist and builds your plan.</p>
-<div class="ask"><input id="q" placeholder="Create a one-day trip plan for Vidhan Soudha" autocomplete="off"><button class="go" id="go">Ask Agent</button></div>
-<div class="chips" id="chips"></div>
-</section>
-<section class="agents">
-<button class="ag" data-q="Create a one-day trip plan for Vidhan Soudha"><div class="ic">🧭</div><h3>Trip Agent</h3><p>Full itinerary with timings, expenses and places to visit.</p></button>
-<button class="ag" data-q="Compare budget and quality hotels"><div class="ic">🏨</div><h3>Hotel Agent</h3><p>Compares affordable and good-quality hotels, picks the best.</p></button>
-<button class="ag" data-q="Mandi rates for wheat, chana and soybean"><div class="ic">🌾</div><h3>Mandi Agent</h3><p>Latest market prices for Wheat, Chana, Soybean and more.</p></button>
-</section>
-<div id="out"></div>
-<footer>Bengaluru 360 AI · Trip · Hotel · Mandi agents · Data is sample data, editable from Admin</footer>
-</div>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bengaluru 360 AI</title>
 
-<div id="adm"><div class="panel">
-<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.2rem">Admin panel</b><button class="btn" id="cls">✕</button></div>
-<p class="mut">Changes are saved in this browser (localStorage).</p>
-<h3>➕ Add place (Trip Agent)</h3>
-<input id="pn" placeholder="Place name"><div class="row"><input id="pla" placeholder="Latitude e.g. 12.97"><input id="plo" placeholder="Longitude e.g. 77.59"></div><div class="row"><input id="pd" placeholder="Minutes to spend"><input id="pc" placeholder="Entry cost ₹"></div><button class="sv" id="addP">Add place</button>
-<h3>➕ Add hotel (Hotel Agent)</h3>
-<input id="hn" placeholder="Hotel name"><div class="row"><input id="ha" placeholder="Area"><input id="hp" placeholder="Price per night ₹"></div><input id="hr" placeholder="Rating (1–5)"><button class="sv" id="addH">Add hotel</button>
-<h3>🌾 Add / update mandi price</h3>
-<input id="mn" placeholder="Commodity e.g. Wheat"><div class="row"><input id="mp" placeholder="Price ₹ per quintal"><input id="mc" placeholder="Change % e.g. 1.2"></div><input id="mm" placeholder="Market e.g. Yeshwanthpur APMC"><button class="sv" id="addM">Save price</button>
-<h3>Data</h3><button class="sv" id="exp">Copy data as JSON</button> <button class="sv" id="rst" style="background:var(--bad)">Reset to defaults</button>
-<div class="mut" id="msg" style="margin-top:8px"></div>
-</div></div>
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b1020;
+      color: #f5f5fa;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      padding: 22px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #28304a;
+    }
+    header h2 { color: #a78bfa; margin: 0; }
+    main { max-width: 1100px; margin: auto; padding: 35px 20px; }
+    .hero { text-align: center; padding: 35px 0; }
+    .hero h1 { font-size: 42px; margin-bottom: 10px; }
+    .hero span { color: #a78bfa; }
+    .muted { color: #aab1c5; }
+    .agents {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap: 16px;
+      margin: 28px 0;
+    }
+    .card {
+      background: #151d32;
+      border: 1px solid #303b59;
+      border-radius: 15px;
+      padding: 22px;
+    }
+    .card h3 { color: #c4b5fd; }
+    button {
+      background: #8b5cf6;
+      color: white;
+      border: 0;
+      padding: 12px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: #7045d5; }
+    input, select {
+      background: #151d32;
+      color: white;
+      border: 1px solid #46516c;
+      padding: 14px;
+      border-radius: 9px;
+      width: 100%;
+      margin: 7px 0;
+    }
+    .search {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search input { flex: 1; min-width: 200px; }
+    #map {
+      height: 360px;
+      border-radius: 14px;
+      margin-top: 15px;
+      z-index: 1;
+    }
+    #output {
+      white-space: pre-wrap;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .section { margin: 35px 0; }
+    .hidden { display: none; }
+    a { color: #c4b5fd; }
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #929bb2;
+    }
+    @media(max-width:600px) {
+      .hero h1 { font-size: 32px; }
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <h2>Bengaluru 360 AI</h2>
+  <span class="muted">Explore Bengaluru. Your way.</span>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Discover <span>Bengaluru</span></h1>
+    <p class="muted">
+      Your intelligent companion to explore, stay and experience the city.
+    </p>
+  </section>
+
+  <section class="agents">
+    <div class="card">
+      <h3>🗺️ Trip Agent</h3>
+      <p class="muted">Explore attractions, hidden gems and personalised itineraries.</p>
+      <button onclick="chooseAgent('trip')">Plan my trip</button>
+    </div>
+
+    <div class="card">
+      <h3>🏨 Hotel Agent</h3>
+      <p class="muted">Discover stays, compare recommendations and find booking links.</p>
+      <button onclick="chooseAgent('hotel')">Find a stay</button>
+    </div>
+
+    <div class="card">
+      <h3>🌾 Mandi Agent</h3>
+      <p class="muted">Explore agricultural commodity prices and market information.</p>
+      <button onclick="loadMandi()">Check mandi prices</button>
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2 id="agentTitle">Ask Bengaluru 360 AI</h2>
+    <p class="muted" id="agentDescription">
+      Ask anything about exploring Bengaluru.
+    </p>
+
+    <div class="search">
+      <input id="question"
+        placeholder="Example: Plan a two-day Bengaluru trip under ₹3000">
+      <button onclick="askAgent()">Ask AI</button>
+    </div>
+
+    <p id="status" class="muted"></p>
+    <div id="output"></div>
+  </section>
+
+  <section class="section card">
+    <h2>Explore Bengaluru on the map</h2>
+    <p class="muted">Discover some popular places around the city.</p>
+    <div id="map"></div>
+    <p class="muted">
+      Map data © OpenStreetMap contributors.
+    </p>
+  </section>
+
+  <section class="section card hidden" id="mandiSection">
+    <h2>🌾 Mandi Market Information</h2>
+    <button onclick="loadMandi()">Refresh market data</button>
+    <p id="mandiStatus" class="muted"></p>
+    <div id="mandiOutput"></div>
+  </section>
+</main>
+
+<footer>
+  Bengaluru 360 AI · Explore Bengaluru. Your way.
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-// ---------- DATA ----------
-var KEY="b360ai_data", PIN="1234"; // change PIN here
-var DEF={
- places:[
-  {n:"Vidhan Soudha",la:12.9797,lo:77.5907,d:60,c:0},
-  {n:"Cubbon Park",la:12.9763,lo:77.5929,d:60,c:0},
-  {n:"Visvesvaraya Museum",la:12.9753,lo:77.5961,d:75,c:80},
-  {n:"UB City Mall",la:12.9716,lo:77.5963,d:60,c:0},
-  {n:"Commercial Street",la:12.9822,lo:77.6083,d:60,c:0},
-  {n:"Bangalore Palace",la:12.9988,lo:77.5921,d:90,c:280},
-  {n:"ISKCON Temple",la:13.0098,lo:77.5511,d:60,c:0},
-  {n:"Lalbagh Botanical Garden",la:12.9507,lo:77.5848,d:90,c:30},
-  {n:"Tipu Sultan’s Summer Palace",la:12.9593,lo:77.5737,d:45,c:25},
-  {n:"Bull Temple",la:12.9430,lo:77.5681,d:45,c:0}],
- hotels:[
-  {n:"Zostel Bangalore",a:"Indiranagar",p:1200,r:4.2},
-  {n:"Hotel Adora Budget Inn",a:"Majestic",p:1400,r:3.8},
-  {n:"Treebo Trend Cubbon Stay",a:"MG Road",p:2600,r:4.1},
-  {n:"Ginger Residency Road",a:"Residency Road",p:3400,r:4.2},
-  {n:"Lemon Tree Hotel",a:"Ulsoor",p:5200,r:4.3},
-  {n:"The Chancery Pavilion",a:"Residency Road",p:6800,r:4.4},
-  {n:"ITC Gardenia",a:"Residency Road",p:11500,r:4.7}],
- mandi:[
-  {n:"Wheat",p:2600,c:0.8,m:"Yeshwanthpur APMC"},
-  {n:"Chana (Chickpea)",p:5800,c:-0.6,m:"Yeshwanthpur APMC"},
-  {n:"Soybean",p:4600,c:1.4,m:"Yeshwanthpur APMC"},
-  {n:"Ragi",p:3900,c:0.3,m:"KR Market"},
-  {n:"Tur Dal",p:9200,c:-1.1,m:"Yeshwanthpur APMC"},
-  {n:"Onion",p:1800,c:2.5,m:"Yeshwanthpur APMC"}],
- updated:"Sample data"
-};
-var D=load();
-function load(){try{var s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function $(i){return document.getElementById(i)}
-function inr(n){return "₹"+Math.round(n).toLocaleString("en-IN")}
+let selectedAgent = "trip";
 
-// ---------- AGENTIC FLOW: understand → route → act ----------
-function route(q){
-  q=q.toLowerCase();
-  var s={trip:0,hotel:0,mandi:0};
-  function hit(re,k){var m=q.match(re);if(m)s[k]+=m.length}
-  hit(/trip|plan|itinerary|visit|tour|sightsee|places?|one.?day|explore/g,"trip");
-  hit(/hotel|stay|room|lodg|hostel|resort|accommodation|night/g,"hotel");
-  hit(/mandi|price|rate|market|crop|commodit|apmc|quintal|farmer/g,"mandi");
-  D.places.forEach(function(p){if(q.indexOf(p.n.toLowerCase())>-1)s.trip+=2});
-  D.mandi.forEach(function(m){if(q.indexOf(m.n.toLowerCase().split(" ")[0])>-1)s.mandi+=2});
-  var best="trip",b=0;["mandi","hotel","trip"].forEach(function(k){if(s[k]>b){b=s[k];best=k}});
-  return {agent:best,confident:b>0};
-}
-var NAMES={trip:"Trip Agent 🧭",hotel:"Hotel Agent 🏨",mandi:"Mandi Agent 🌾"};
-function ask(q){
-  q=q.trim();if(!q)return;
-  var r=route(q),out=$("out");
-  var steps=["👂 Listening","🧠 Thinking","🔀 Routing → "+NAMES[r.agent],"📋 Building plan"];
-  out.innerHTML='<div class="trace" id="tr"></div><div id="res"></div>';
-  steps.forEach(function(t,i){setTimeout(function(){
-    var e=document.createElement("span");e.className="step"+(i==3?" on":"");e.textContent=t;$("tr").appendChild(e);
-    if(i==3){$("res").innerHTML=(r.confident?"":'<div class="note">I wasn’t sure what you meant, so I opened the Trip Agent. Try mentioning trip, hotel or mandi.</div>')+AG[r.agent](q.toLowerCase());out.scrollIntoView({behavior:"smooth"})}
-  },i*450)});
-}
-
-// ---------- AGENTS ----------
-function hav(a,b){var R=6371,t=Math.PI/180,x=(b.la-a.la)*t,y=(b.lo-a.lo)*t;
-  var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a.la*t)*Math.cos(b.la*t)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(h))}
-function clock(m){var h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+(mm<10?"0":"")+mm+" "+ap}
-var AG={
- trip:function(q){
-  var a=null;D.places.forEach(function(p){if(!a&&q.indexOf(p.n.toLowerCase())>-1)a=p});
-  if(!a)a=D.places[0];
-  var rest=D.places.filter(function(p){return p!==a}).sort(function(x,y){return hav(a,x)-hav(a,y)});
-  var list=[a].concat(rest),t=540,items=[],cost=0,km=0,prev=null,lunch=false,n=0;
-  items.push({t:t,x:"Breakfast – dosa & filter coffee",c:150,e:"☕"});cost+=150;t+=60;
-  for(var i=0;i<list.length&&n<5;i++){var p=list[i];
-    if(prev){var d=hav(prev,p)*1.3;km+=d;t+=Math.round(d/0.4)+5}
-    if(!lunch&&t>=750){items.push({t:t,x:"Lunch – South Indian meal",c:250,e:"🍛"});cost+=250;t+=70;lunch=true}
-    if(t+p.d>1110)break;
-    items.push({t:t,x:p.n,c:p.c,e:"📍",dur:p.d});cost+=p.c;t+=p.d;prev=p;n++}
-  if(!lunch){items.push({t:t,x:"Lunch – South Indian meal",c:250,e:"🍛"});cost+=250;t+=70}
-  items.push({t:Math.min(t,1140),x:"Evening coffee & snacks",c:120,e:"🍪"});cost+=120;
-  var tr=Math.round(km*15),total=cost+tr;
-  return '<div class="card"><h2>One-day plan starting at '+esc(a.n)+'</h2><div class="mut">Places sorted by distance so you waste less time in traffic.</div>'+
-  '<div class="stats"><div class="stat"><span class="mut">Places</span><b>'+n+'</b></div><div class="stat"><span class="mut">Travel</span><b>'+km.toFixed(1)+' km</b></div><div class="stat"><span class="mut">Transport</span><b>'+inr(tr)+'</b></div><div class="stat"><span class="mut">Est. total</span><b>'+inr(total)+'</b></div></div>'+
-  '<div class="tl">'+items.map(function(i){return '<div class="ti"><span class="cs">'+(i.c?inr(i.c):"Free")+'</span><div class="tm">'+clock(i.t)+(i.dur?" · "+i.dur+" min":"")+'</div>'+i.e+" "+esc(i.x)+'</div>'}).join("")+'</div>'+
-  '<div class="note">Expenses are per-person estimates (auto/cab at about ₹15/km).</div></div>';
- },
- hotel:function(q){
-  var m=q.match(/(\d[\d,]{2,})/),max=m?parseInt(m[1].replace(/,/g,"")):1e9;
-  var area=null;D.hotels.forEach(function(h){if(!area&&q.indexOf(h.a.toLowerCase())>-1)area=h.a.toLowerCase()});
-  var L=D.hotels.filter(function(h){return h.p<=max&&(!area||h.a.toLowerCase()==area)});
-  if(!L.length)return '<div class="card"><h2>No hotels match</h2><div class="mut">Try a higher budget or a different area.</div></div>';
-  var sc=function(h){return h.r*2-h.p/2500};
-  var bud=L.slice().sort(function(a,b){return a.p-b.p})[0];
-  var qual=L.slice().sort(function(a,b){return b.r-a.r})[0];
-  var val=L.slice().sort(function(a,b){return sc(b)-sc(a)})[0];
-  function box(t,h,w){return '<div class="hc'+(w?" win":"")+'"><span class="tag">'+t+'</span><div><b>'+esc(h.n)+'</b></div><div class="mut">'+esc(h.a)+'</div><div class="big">'+inr(h.p)+'<span class="mut" style="font-size:.8rem"> /night</span></div><div>⭐ '+h.r+'</div></div>'}
-  return '<div class="card"><h2>🏆 Best pick: '+esc(val.n)+'</h2><div class="mut">Chosen by balancing rating against price'+(max<1e9?" within "+inr(max):"")+(area?" in "+esc(area):"")+'.</div><div class="grid" style="margin-top:14px">'+
-  box("Affordable",bud,false)+box("Best value",val,true)+box("Top quality",qual,false)+'</div>'+
-  '<h3>All options</h3><div class="grid">'+L.map(function(h){return '<div class="hc"><b>'+esc(h.n)+'</b><div class="mut">'+esc(h.a)+' · ⭐ '+h.r+'</div><div>'+inr(h.p)+'</div></div>'}).join("")+'</div>'+
-  '<div class="note">Sample data – prices change. Add real hotels from Admin.</div></div>';
- },
- mandi:function(q){
-  var L=D.mandi.filter(function(m){return q.indexOf(m.n.toLowerCase().split(" ")[0])>-1});
-  if(q.indexOf("chickpea")>-1&&!L.some(function(m){return /chana/i.test(m.n)}))L=L.concat(D.mandi.filter(function(m){return /chana/i.test(m.n)}));
-  if(!L.length)L=D.mandi;
-  return '<div class="card"><h2>Mandi rates · per quintal</h2><div class="mut">'+esc(D.updated)+'</div><div class="grid" style="margin-top:14px">'+
-  L.map(function(m){var up=m.c>=0;return '<div class="hc"><b>'+esc(m.n)+'</b><div class="big">'+inr(m.p)+'</div><div class="'+(up?"up":"dn")+'">'+(up?"▲ +":"▼ ")+m.c+'%</div><div class="mut">'+esc(m.m)+'</div></div>'}).join("")+'</div>'+
-  '<div class="note">Rates are sample values. Update live prices from the Admin panel.</div></div>';
- }
+const titles = {
+  trip: "🗺️ Trip Agent",
+  hotel: "🏨 Hotel Agent"
 };
 
-// ---------- UI ----------
-["Create a one-day trip plan for Vidhan Soudha","Best hotels under 3000","Wheat and chana mandi rate today","One day trip to Lalbagh"].forEach(function(t){
-  var b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=function(){$("q").value=t;ask(t)};$("chips").appendChild(b)});
-$("go").onclick=function(){ask($("q").value)};
-$("q").addEventListener("keydown",function(e){if(e.key==="Enter")ask(this.value)});
-document.querySelectorAll(".ag").forEach(function(b){b.onclick=function(){$("q").value=b.dataset.q;ask(b.dataset.q)}});
+const descriptions = {
+  trip: "Plan trips, discover attractions and explore Bengaluru.",
+  hotel: "Find accommodation recommendations based on your budget and preferences."
+};
 
-// ---------- ADMIN ----------
-function say(t){$("msg").textContent=t}
-$("admBtn").onclick=function(){var p=prompt("Enter admin PIN");if(p===PIN)$("adm").classList.add("show");else if(p!==null)alert("Wrong PIN")};
-$("cls").onclick=function(){$("adm").classList.remove("show")};
-$("addP").onclick=function(){var n=$("pn").value.trim(),la=parseFloat($("pla").value),lo=parseFloat($("plo").value);
-  if(!n||isNaN(la)||isNaN(lo))return say("Enter name, latitude and longitude.");
-  D.places.push({n:n,la:la,lo:lo,d:parseInt($("pd").value)||60,c:parseInt($("pc").value)||0});save();say("Place added ✓")};
-$("addH").onclick=function(){var n=$("hn").value.trim(),p=parseInt($("hp").value);
-  if(!n||isNaN(p))return say("Enter hotel name and price.");
-  D.hotels.push({n:n,a:$("ha").value.trim()||"Bengaluru",p:p,r:parseFloat($("hr").value)||4});save();say("Hotel added ✓")};
-$("addM").onclick=function(){var n=$("mn").value.trim(),p=parseFloat($("mp").value);
-  if(!n||isNaN(p))return say("Enter commodity and price.");
-  var e=D.mandi.filter(function(m){return m.n.toLowerCase()==n.toLowerCase()})[0];
-  var o={n:n,p:p,c:parseFloat($("mc").value)||0,m:$("mm").value.trim()||"Yeshwanthpur APMC"};
-  if(e)Object.assign(e,o);else D.mandi.push(o);
-  D.updated="Updated "+new Date().toLocaleDateString("en-IN");save();say("Price saved ✓")};
-$("exp").onclick=function(){var t=JSON.stringify(D,null,1);try{navigator.clipboard.writeText(t);say("Copied to clipboard ✓")}catch(e){say("Copy not allowed here.")}};
-$("rst").onclick=function(){if(confirm("Reset all data?")){D=JSON.parse(JSON.stringify(DEF));save();say("Reset ✓")}};
+function chooseAgent(agent) {
+  selectedAgent = agent;
+  document.getElementById("agentTitle").textContent = titles[agent];
+  document.getElementById("agentDescription").textContent = descriptions[agent];
+  document.getElementById("question").placeholder =
+    agent === "hotel"
+      ? "Example: Find hotels near MG Road under ₹2500 per night"
+      : "Example: Plan a two-day Bengaluru trip";
+  document.getElementById("question").focus();
+  document.getElementById("output").textContent = "";
+  document.getElementById("status").textContent = "";
+}
+
+async function askAgent() {
+  const question = document.getElementById("question").value.trim();
+  const status = document.getElementById("status");
+  const output = document.getElementById("output");
+
+  if (!question) {
+    status.textContent = "Please enter your question.";
+    return;
+  }
+
+  status.textContent = "Bengaluru 360 AI is thinking...";
+  output.textContent = "";
+
+  try {
+    const response = await fetch("/api/agent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agent: selectedAgent,
+        question
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Request failed.");
+
+    output.textContent = data.answer;
+    status.textContent = "Response generated.";
+  } catch (error) {
+    status.textContent = "Could not connect: " + error.message;
+  }
+}
+
+async function loadMandi() {
+  const section = document.getElementById("mandiSection");
+  const status = document.getElementById("mandiStatus");
+  const output = document.getElementById("mandiOutput");
+
+  section.classList.remove("hidden");
+  status.textContent = "Loading government market data...";
+  output.textContent = "";
+
+  try {
+    const response = await fetch("/api/mandi");
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Mandi request failed.");
+
+    if (!data.isLive || !data.records.length) {
+      status.textContent = data.message || "No live records returned.";
+      return;
+    }
+
+    status.textContent =
+      "Government API returned " + data.records.length + " records. " +
+      "Check the dataset fields and date before relying on prices.";
+
+    const table = document.createElement("table");
+    table.style.width = "100%";
+    table.style.borderCollapse = "collapse";
+
+    const records = data.records.slice(0, 20);
+    const fields = Object.keys(records[0] || {}).slice(0, 7);
+
+    const head = document.createElement("tr");
+    fields.forEach(field => {
+      const th = document.createElement("th");
+      th.textContent = field;
+      th.style.padding = "9px";
+      th.style.textAlign = "left";
+      head.appendChild(th);
+    });
+    table.appendChild(head);
+
+    records.forEach(record => {
+      const row = document.createElement("tr");
+      fields.forEach(field => {
+        const td = document.createElement("td");
+        td.textContent = record[field] ?? "";
+        td.style.padding = "9px";
+        td.style.borderTop = "1px solid #303b59";
+        row.appendChild(td);
+      });
+      table.appendChild(row);
+    });
+
+    output.appendChild(table);
+  } catch (error) {
+    status.textContent = "Could not load mandi data: " + error.message;
+  }
+}
+
+// Interactive Bengaluru map
+const map = L.map("map").setView([12.9716, 77.5946], 12);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+const places = [
+  ["Vidhana Soudha", 12.9797, 77.5907],
+  ["Cubbon Park", 12.9763, 77.5929],
+  ["Lalbagh Botanical Garden", 12.9507, 77.5848],
+  ["Bangalore Palace", 12.9987, 77.5920],
+  ["Commercial Street", 12.9833, 77.6080],
+  ["ISKCON Temple", 13.0108, 77.5511],
+  ["UB City", 12.9719, 77.6012]
+];
+
+places.forEach(place => {
+  L.marker([place[1], place[2]])
+    .addTo(map)
+    .bindPopup(place[0]);
+});
 </script>
 </body>
 </html>
