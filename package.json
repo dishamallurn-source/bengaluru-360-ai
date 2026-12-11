@@ -1,0 +1,13 @@
+{
+  "name": "bengaluru-360-ai",
+  "version": "1.0.0",
+  "description": "Bengaluru 360 AI — Explore Bengaluru. Your Way.",
+  "private": true,
+  "scripts": {
+    "start": "node dev-server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
